@@ -3,6 +3,7 @@
 // Takes a session_id, queries Stripe, and returns order details.
 
 import Stripe from 'stripe';
+import { unpackItems, sessionTotals } from './_order-items.js';
 
 export default async function(req, res) {
   // CORS headers (needed for local dev)
@@ -39,7 +40,7 @@ export default async function(req, res) {
         const db = getDb();
         if (db) {
           const orderId = 'GHZ-' + session.id.slice(-8).toUpperCase();
-          const items = session.metadata?.items ? JSON.parse(session.metadata.items) : [];
+          const items = unpackItems(session.metadata);
           
           let shipping = null;
           if (session.shipping_details) {
@@ -61,7 +62,7 @@ export default async function(req, res) {
               phone: session.customer_details?.phone || '',
             },
             shipping,
-            total: session.amount_total / 100,
+            ...sessionTotals(session),
             paymentStatus: session.payment_status,
             status: 'Confirmed',
             items,
@@ -92,9 +93,9 @@ export default async function(req, res) {
         phone: session.customer_details?.phone || '',
       },
       shipping: session.shipping_details || null,
-      total: session.amount_total / 100,
+      ...sessionTotals(session),
       paymentStatus: session.payment_status,
-      items: JSON.parse(session.metadata?.items || '[]'),
+      items: unpackItems(session.metadata),
       date: session.created,
     });
 

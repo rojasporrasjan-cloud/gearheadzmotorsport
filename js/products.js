@@ -604,7 +604,7 @@ function openProductModal(product, allProds = PRODUCTS) {
 // ── BIND CARD EVENTS ──────────────────────────────
 export function bindCards(container, deps, allProds = PRODUCTS) {
   _cartModule = deps;
-  const { cart: cartModule } = deps;
+  const { cart, toast } = deps;
   const selected = {}; // pid -> size
 
   // size selection
@@ -626,11 +626,11 @@ export function bindCards(container, deps, allProds = PRODUCTS) {
       const pid  = btn.dataset.pid;
       const size = selected[pid];
       if (!size) {
-        cartModule.toast('Select a size first', '⚠');
+        toast('Select a size first', '⚠');
         return;
       }
       const product = allProds.find(p => p.id === pid);
-      if (product) cartModule.cart.add(product, size);
+      if (product) cart.add(product, size);
     });
   });
 

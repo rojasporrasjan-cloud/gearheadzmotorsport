@@ -1,6 +1,7 @@
 // ── SHARED CART MODULE ────────────────────────────
 import { escapeHTML, cldOptimize } from './utils.js';
 import { priceFor, sizeSurcharge } from './pricing.js';
+import { PROMO, promoDiscount } from './promo.js';
 
 export const cart = {
   items: [],
@@ -61,6 +62,26 @@ export const cart = {
     if (count)  count.textContent  = n;
     if (countS) countS.textContent = n;
     if (total)  total.textContent  = `$${this.total().toFixed(2)}`;
+
+    // Thanksgiving discount preview — Stripe applies the real coupon server-side
+    let promoRow = document.getElementById('cart-promo-row');
+    const subtotalRow = total?.closest('.cart-total-row');
+    if (!promoRow && subtotalRow) {
+      promoRow = document.createElement('div');
+      promoRow.id = 'cart-promo-row';
+      promoRow.className = 'cart-total-row';
+      promoRow.style.cssText = 'margin-bottom:0.5rem;display:none;';
+      promoRow.innerHTML = `
+        <span style="font-size:0.9rem;color:#4ADE80;">🍂 THANKSGIVING −${PROMO.discountPercent}%</span>
+        <span id="cart-promo-amt" style="font-size:0.9rem;color:#4ADE80;"></span>`;
+      subtotalRow.after(promoRow);
+    }
+    if (promoRow) {
+      const off = promoDiscount(this.total());
+      promoRow.style.display = off > 0 ? 'flex' : 'none';
+      document.getElementById('cart-promo-amt').textContent = `−$${off.toFixed(2)}`;
+    }
+
     if (!body)  return;
 
     if (!this.items.length) {

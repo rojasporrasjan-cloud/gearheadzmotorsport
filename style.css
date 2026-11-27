@@ -8,6 +8,7 @@
   --snow: #F2F2F2;
   --white: #FFFFFF;
   --nav-h: 68px;
+  --promo-h: 0px;
 }
 
 /* ── UTILITY ─────────────────────────────────────── */
@@ -355,7 +356,7 @@ button {
 /* ── NAV ─────────────────────────────────────────── */
 #nav {
   position: fixed;
-  top: 0;
+  top: var(--promo-h);
   left: 0;
   right: 0;
   height: var(--nav-h);
@@ -1438,7 +1439,7 @@ button {
   padding: 3rem 2.5rem;
   background: var(--card);
   border-bottom: 1px solid var(--line);
-  margin-top: var(--nav-h);
+  margin-top: calc(var(--nav-h) + var(--promo-h));
 }
 
 /* Ajuste de encuadre y opacidad para el video e imagen en el hero pequeño (evita cortar los carros y mejora la legibilidad del texto) */
@@ -3359,4 +3360,118 @@ input, .nl-input {
 
   /* Cart sidebar full-width on very small phones */
   #cart-sidebar { width: 100vw; }
+}
+
+/* ── PROMO ANNOUNCEMENT BAR ─────────────────────── */
+#promo-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 605;
+  height: 44px;
+  background: linear-gradient(90deg, #7a1500 0%, var(--red) 40%, #c41000 70%, var(--red) 100%);
+  background-size: 300%;
+  animation: promoShimmer 5s ease-in-out infinite;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  padding: 0 1.5rem;
+  overflow: hidden;
+}
+
+@keyframes promoShimmer {
+  0%, 100% { background-position: 0% center; }
+  50%       { background-position: 100% center; }
+}
+
+.promo-label {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 0.95rem;
+  letter-spacing: 0.15em;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.promo-countdown {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  color: rgba(255,255,255,0.9);
+  background: rgba(0,0,0,0.3);
+  padding: 0.2rem 0.6rem;
+  white-space: nowrap;
+}
+
+.promo-note {
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+  color: rgba(255,255,255,0.7);
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  #promo-bar { gap: 0.5rem; }
+  .promo-note { display: none; }
+  .promo-countdown { font-size: 0.65rem; }
+  .promo-label { font-size: 0.75rem; letter-spacing: 0.08em; }
+}
+
+/* ── CUSTOM PAGE — hero override ────────────────── */
+.custom-hero {
+  height: 55vh;
+  min-height: 320px;
+  align-items: center;
+  padding: 4rem 2.5rem;
+}
+
+.custom-hero .sec-title {
+  text-shadow: 0 2px 20px rgba(0,0,0,0.5);
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.4; transform: scale(0.85); }
+}
+
+@media (max-width: 600px) {
+  .custom-hero { height: 60vh; min-height: 300px; padding: 2.5rem 1.5rem; }
+}
+
+/* ── CUSTOM PAGE — form buttons ─────────────────── */
+.cf-color-btn,
+.cf-size-btn {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 0.82rem;
+  letter-spacing: 0.1em;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid rgba(255,255,255,0.25);
+  background: transparent;
+  color: rgba(255,255,255,0.65);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.cf-color-btn:hover,
+.cf-size-btn:hover {
+  border-color: rgba(255,255,255,0.5);
+  color: #fff;
+}
+
+.cf-color-btn.active,
+.cf-size-btn.active {
+  background: #fff;
+  border-color: #fff;
+  color: #000;
+  font-weight: 700;
+}
+
+/* ── CUSTOM PAGE — responsive grids ─────────────── */
+@media (max-width: 900px) {
+  .custom-steps-grid  { grid-template-columns: 1fr !important; }
+  .custom-order-grid  { grid-template-columns: 1fr !important; gap: 3rem !important; }
+}
+
+@media (max-width: 600px) {
+  .custom-steps-grid  { gap: 1rem !important; }
 }

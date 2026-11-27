@@ -22,10 +22,21 @@ export async function sendConfirmationEmail(order) {
         <small style="color: #666;">Size: ${i.size} | Qty: ${i.qty}</small>
       </td>
       <td style="padding: 10px; border-bottom: 1px solid #eaeaea; text-align: right;">
-        $${Number(i.price).toFixed(2)}
+        $${(Number(i.price) * Number(i.qty || 1)).toFixed(2)}
       </td>
     </tr>
   `).join('');
+
+  const summaryRow = (label, amount, color = '#333') => `
+    <tr>
+      <td style="padding: 4px 10px; text-align: right; color: #666;">${label}</td>
+      <td style="padding: 4px 10px; text-align: right; color: ${color};">${amount}</td>
+    </tr>`;
+  const breakdownHtml = order.subtotal != null
+    ? summaryRow('Subtotal', `$${Number(order.subtotal).toFixed(2)}`)
+      + (order.discount > 0 ? summaryRow('Thanksgiving Sale (10% off)', `−$${Number(order.discount).toFixed(2)}`, '#16a34a') : '')
+      + summaryRow('Shipping', `$${Number(order.shippingCost || 0).toFixed(2)}`)
+    : '';
 
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
@@ -37,6 +48,7 @@ export async function sendConfirmationEmail(order) {
       
       <table style="width: 100%; border-collapse: collapse; margin-top: 20px; margin-bottom: 20px;">
         ${itemsHtml}
+        ${breakdownHtml}
         <tr>
           <td style="padding: 10px; text-align: right;"><strong>Total:</strong></td>
           <td style="padding: 10px; text-align: right; color: #E8001C;"><strong>$${Number(order.total).toFixed(2)}</strong></td>
@@ -157,13 +169,13 @@ export async function sendMerchantNotificationEmail(order) {
     return;
   }
   
-  const itemsHtml = order.items.map(i => `<li>${i.qty}x ${i.name} (Size: ${i.size}) - $${Number(i.price).toFixed(2)}</li>`).join('');
+  const itemsHtml = order.items.map(i => `<li>${i.qty}x ${i.name} (Size: ${i.size}) - $${(Number(i.price) * Number(i.qty || 1)).toFixed(2)}</li>`).join('');
   const html = `
     <div style="font-family: Arial, sans-serif;">
       <h2 style="color: #E8001C;">New Order Received! 🏁</h2>
       <p><strong>Order #:</strong> ${order.orderNum}</p>
       <p><strong>Customer:</strong> ${order.customer.name} (${order.customer.email})</p>
-      <p><strong>Total:</strong> $${Number(order.total).toFixed(2)}</p>
+      <p><strong>Total:</strong> $${Number(order.total).toFixed(2)}${order.discount > 0 ? ` <span style="color:#16a34a;">(includes −$${Number(order.discount).toFixed(2)} Thanksgiving discount)</span>` : ''}</p>
       <h3>Items:</h3>
       <ul>${itemsHtml}</ul>
       <h3>Shipping Address:</h3>

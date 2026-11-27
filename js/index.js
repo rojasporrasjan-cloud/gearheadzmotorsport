@@ -1,5 +1,6 @@
 // ── MAIN PAGE ─────────────────────────────────────
 import { cart, initCart, toast }                                        from './cart.js';
+import { initPromoBanner }                                              from './promo.js';
 import { initCursor, initNav, initReveal, initSmoothLinks, initNewsletter,
          initCardTilt, initSizeGuide }                                       from './utils.js';
 import { buildCard, bindCards }                                         from './products.js';
@@ -97,6 +98,7 @@ async function initEventsPreview() {
 // ── BOOT ──────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async () => {
   initSmoothScroll();
+  initPromoBanner();
   initPreloader();
   initCart();
   initCursor();

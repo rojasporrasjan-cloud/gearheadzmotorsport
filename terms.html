@@ -1,10 +1,16 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-US">
 <head>
   <meta charset="UTF-8">
   <title>Terms of Service - GearHeadz Motorsports</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="stylesheet" href="/css/style.css">
+  <meta name="description" content="Terms of service for shopping at GearHeadz Motorsports — orders, payments, custom products and use of the site.">
+  <link rel="canonical" href="https://gearheadzmotorsports.com/terms">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
   <style>
     body.theme-dark {
       background-color: #050505;
@@ -17,7 +23,7 @@
       padding: 50px 60px; 
       color: #b3b3b3; 
       line-height: 1.8; 
-      font-family: 'Space Grotesk', sans-serif;
+      font-family: 'Inter', sans-serif;
       background: rgba(15, 15, 15, 0.6);
       border: 1px solid rgba(255, 255, 255, 0.05);
       border-radius: 12px;
@@ -70,12 +76,15 @@
   </style>
 </head>
 <body class="theme-dark">
+  <div id="cursor"></div>
   <header id="nav">
     <a href="/" class="nav-logo">GEAR<em>HEADZ</em></a>
     <nav class="nav-links">
       <a href="/" class="nav-link">HOME</a>
-      <a href="/store" class="nav-link">STORE</a>
+      <a href="/store" class="nav-link" data-page="store">STORE</a>
+      <a href="/custom" class="nav-link" data-page="custom">CUSTOM</a>
     </nav>
+    <div class="nav-right"></div>
   </header>
 
   <div class="policy-container">
@@ -112,15 +121,16 @@
       </div>
       <div>
         <span class="f-col-title">SHOP</span>
-        <a href="/store.html" class="f-link">Tees</a>
-        <a href="/store.html" class="f-link">Headwear</a>
-        <a href="/store.html" class="f-link">Kids</a>
-        <a href="/store.html" class="f-link">Sale</a>
+        <a href="/store" class="f-link">Tees</a>
+        <a href="/store" class="f-link">Headwear</a>
+        <a href="/store" class="f-link">Kids</a>
+        <a href="/store" class="f-link">Sale</a>
+        <a href="/custom" class="f-link" style="color: var(--red);">Custom</a>
       </div>
       <div>
         <span class="f-col-title">DISCOVER</span>
-        <a href="/index.html#gallery" class="f-link">Gallery</a>
-        <a href="/index.html#about" class="f-link">Our Story</a>
+        <a href="/#gallery" class="f-link">Gallery</a>
+        <a href="/#about" class="f-link">Our Story</a>
       </div>
       <div>
         <span class="f-col-title">CONNECT</span>
@@ -132,11 +142,20 @@
     <div class="footer-bottom">
       <span class="f-legal">© 2026 GearHeadz Motorsports. All rights reserved.</span>
       <span class="f-legal">
-        <a href="/privacy.html" class="f-link" style="display:inline; margin:0 5px; color:#888;">Privacy Policy</a> | 
-        <a href="/terms.html" class="f-link" style="display:inline; margin:0 5px; color:#888;">Terms of Service</a> |
-        <a href="/shipping-returns.html" class="f-link" style="display:inline; margin:0 5px; color:#888;">Shipping & Returns</a>
+        <a href="/privacy" class="f-link" style="display:inline; margin:0 5px; color:#888;">Privacy Policy</a> | 
+        <a href="/terms" class="f-link" style="display:inline; margin:0 5px; color:#888;">Terms of Service</a> |
+        <a href="/shipping-returns" class="f-link" style="display:inline; margin:0 5px; color:#888;">Shipping & Returns</a>
       </span>
     </div>
   </footer>
+  <script type="module">
+    import { initCursor, initNav } from '/js/utils.js';
+    import { initPromoBanner } from '/js/promo.js';
+    document.addEventListener('DOMContentLoaded', () => {
+      initPromoBanner();
+      initCursor();
+      initNav();
+    });
+  </script>
 </body>
 </html>

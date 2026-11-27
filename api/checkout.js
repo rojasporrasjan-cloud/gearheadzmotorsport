@@ -9,6 +9,10 @@
 import Stripe from 'stripe';
 import { getDb } from './_firebase.js';
 import { sizeSurcharge } from './_pricing.js';
+import { THANKSGIVING, thanksgivingActive, ensureThanksgivingCoupon } from './_promo.js';
+import { packItems } from './_order-items.js';
+
+const normSize = s => String(s ?? '').toUpperCase().replace(/[\s-]/g, '');
 
 export default async function(req, res) {
   // CORS headers
@@ -70,7 +74,8 @@ export default async function(req, res) {
         price: Number(data.price),
         name: data.name || 'Product',
         img: data.img || '',
-        // Print-on-demand: no stock limits
+        sizes: Array.isArray(data.sizes) ? data.sizes : [],
+        outOfStock: !!data.outOfStock,
       };
       catalogById[snap.id] = entry;
       // Index by normalized name for fallback matching
@@ -92,11 +97,26 @@ export default async function(req, res) {
         continue;
       }
 
+      if (product.outOfStock) {
+        errors.push(`"${product.name}" is sold out`);
+        continue;
+      }
+
       // Sanitize quantity: must be a positive integer
       const qty = Math.max(1, Math.min(99, Math.floor(Number(item.qty) || 1)));
 
+      // The size must be one the product offers; the catalog's spelling is what gets printed and priced
+      let size = item.size || 'ONE SIZE';
+      if (product.sizes.length) {
+        const match = product.sizes.find(s => normSize(s) === normSize(size));
+        if (!match) {
+          errors.push(`Size "${String(size).slice(0, 12)}" is not available for "${product.name}"`);
+          continue;
+        }
+        size = match;
+      }
+
       // Plus sizes (2XL and up) cost more — recomputed here, never taken from the client
-      const size = item.size || 'ONE SIZE';
       const surcharge = sizeSurcharge(size);
 
       // Use SERVER price, SERVER name — NEVER trust client
@@ -134,8 +154,16 @@ export default async function(req, res) {
       quantity: item.qty,
     }));
 
+    // ── THANKSGIVING PROMO — 10% off through Dec 7, 2026 (Eastern) ──
+    // Coupon is applied server-side only; the client never controls pricing.
+    const discounts = [];
+    if (thanksgivingActive()) {
+      await ensureThanksgivingCoupon(stripe);
+      discounts.push({ coupon: THANKSGIVING.couponId });
+    }
+
     // ── Create Stripe Checkout Session ───────────────
-    const session = await stripe.checkout.sessions.create({
+    const sessionOptions = {
       payment_method_types: ['card'],
       line_items: lineItems,
       mode: 'payment',
@@ -165,17 +193,15 @@ export default async function(req, res) {
       ],
       billing_address_collection: 'auto',
       // Metadata uses SERVER-VALIDATED items (not client data)
-      metadata: {
-        items: JSON.stringify(validatedItems.map(i => ({
-          id: i.id,
-          name: i.name,
-          size: i.size,
-          qty: i.qty,
-          price: i.price,
-          img: i.img,
-        })))
-      }
-    });
+      metadata: packItems(validatedItems),
+    };
+
+    // Cannot combine allow_promotion_codes with discounts — use one or the other
+    if (discounts.length) {
+      sessionOptions.discounts = discounts;
+    }
+
+    const session = await stripe.checkout.sessions.create(sessionOptions);
 
     return res.status(200).json({ url: session.url });
 

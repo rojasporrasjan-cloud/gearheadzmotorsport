@@ -7,6 +7,7 @@
 
 import Stripe from 'stripe';
 import { getDb } from './_firebase.js';
+import { unpackItems, sessionTotals } from './_order-items.js';
 
 const getRawBody = async (req) => {
   const chunks = [];
@@ -66,9 +67,7 @@ export default async function(req, res) {
         const session = await stripe.checkout.sessions.retrieve(sessionFromEvent.id);
 
         const orderId = 'GHZ-' + session.id.slice(-8).toUpperCase();
-        const items = session.metadata?.items
-          ? JSON.parse(session.metadata.items)
-          : [];
+        const items = unpackItems(session.metadata);
 
         // Build full shipping address object
         let shipping = null;
@@ -95,7 +94,7 @@ export default async function(req, res) {
             phone: session.customer_details?.phone || '',
           },
           shipping,
-          total: session.amount_total / 100,
+          ...sessionTotals(session),
           paymentStatus: session.payment_status,
           // Auto-confirmed because Stripe verified the payment
           status: 'Confirmed',

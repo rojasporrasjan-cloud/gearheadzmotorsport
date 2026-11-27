@@ -1,5 +1,6 @@
 // ── STORE PAGE ────────────────────────────────────
 import { cart, initCart, toast }                                    from './cart.js';
+import { initPromoBanner, PROMO }                                   from './promo.js';
 import { initCursor, initNav, initReveal, initNewsletter,
          initCardTilt, initSizeGuide, initFaq }                    from './utils.js';
 import { buildCard, bindCards, PRODUCTS }                             from './products.js';
@@ -60,7 +61,10 @@ async function initStore() {
   async function render() {
     if (!allProducts.length) allProducts = await getProducts();
     let list = allProducts;
-    if (activeFilter === 'SALE') {
+    const storewideSale = activeFilter === 'SALE' && PROMO.active;
+    if (storewideSale) {
+      list = allProducts.filter(p => !p.outOfStock);
+    } else if (activeFilter === 'SALE') {
       list = allProducts.filter(p => p.badge === 'SPECIAL OFFER' || p.oldPrice);
     } else if (activeFilter === 'NEW') {
       list = allProducts.filter(p => p.badge === 'NEW DROP');
@@ -85,6 +89,14 @@ async function initStore() {
               : 'Check back soon or browse the rest of the store.'}
           </p>
         </div>`;
+    }
+
+    if (storewideSale) {
+      html = `
+        <div style="grid-column: 1 / -1; background: rgba(232, 0, 28, 0.06); border: 1px solid rgba(232, 0, 28, 0.35); padding: 1.5rem; text-align: center; margin-bottom: 1rem;">
+          <div style="font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; color: #fff; letter-spacing: 1px;">🍂 THANKSGIVING SALE — ${PROMO.discountPercent}% OFF EVERYTHING</div>
+          <p style="font-family: 'Inter', sans-serif; font-size: 0.9rem; color: #aaa; margin: 0.4rem 0 0;">Discount applied automatically at checkout. Ends December 7.</p>
+        </div>` + html;
     }
 
     if (activeFilter === 'KIDS') {
@@ -126,6 +138,7 @@ async function initStore() {
 
 document.addEventListener('DOMContentLoaded', async () => {
   initSmoothScroll();
+  initPromoBanner();
   initCart();
   initCursor();
   initNav();
