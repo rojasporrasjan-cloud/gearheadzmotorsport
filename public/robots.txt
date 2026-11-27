@@ -8,4 +8,4 @@ Disallow: /success
 Disallow: /cancel
 
 # Sitemap location
-Sitemap: https://gearheadzmotorsports.com/sitemap.xml
+Sitemap: https://www.gearheadzmotorsports.com/sitemap.xml
