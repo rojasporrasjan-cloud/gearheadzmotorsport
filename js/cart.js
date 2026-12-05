@@ -2,6 +2,7 @@
 import { escapeHTML, cldOptimize } from './utils.js';
 import { priceFor, sizeSurcharge } from './pricing.js';
 import { PROMO, promoDiscount } from './promo.js';
+import { track, cartContents } from './pixel.js';
 
 export const cart = {
   items: [],
@@ -17,6 +18,12 @@ export const cart = {
     });
     this.save();
     this.render();
+    const price = priceFor(product, size);
+    track('AddToCart', {
+      content_ids: [product.id], content_name: product.name, content_type: 'product',
+      contents: [{ id: product.id, quantity: 1, item_price: price }],
+      value: price, currency: 'USD',
+    });
     openCart();
     toast(`${product.name} added to bag`, '🛍');
   },
@@ -63,7 +70,7 @@ export const cart = {
     if (countS) countS.textContent = n;
     if (total)  total.textContent  = `$${this.total().toFixed(2)}`;
 
-    // Thanksgiving discount preview — Stripe applies the real coupon server-side
+    // Holiday discount preview — Stripe applies the real coupon server-side
     let promoRow = document.getElementById('cart-promo-row');
     const subtotalRow = total?.closest('.cart-total-row');
     if (!promoRow && subtotalRow) {
@@ -72,7 +79,7 @@ export const cart = {
       promoRow.className = 'cart-total-row';
       promoRow.style.cssText = 'margin-bottom:0.5rem;display:none;';
       promoRow.innerHTML = `
-        <span style="font-size:0.9rem;color:#4ADE80;">🍂 THANKSGIVING −${PROMO.discountPercent}%</span>
+        <span style="font-size:0.9rem;color:#4ADE80;">🎄 HOLIDAY SALE −${PROMO.discountPercent}%</span>
         <span id="cart-promo-amt" style="font-size:0.9rem;color:#4ADE80;"></span>`;
       subtotalRow.after(promoRow);
     }
@@ -147,6 +154,8 @@ export async function startCheckout() {
 
   const btn = document.querySelector('#cart-sidebar .btn-red');
   const original = btn?.textContent;
+
+  track('InitiateCheckout', { ...cartContents(cart.items), value: cart.total() });
 
   // Loading state
   if (btn) { btn.textContent = 'LOADING...'; btn.disabled = true; }

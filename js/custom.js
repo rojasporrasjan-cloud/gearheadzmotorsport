@@ -3,6 +3,7 @@ import { initCart }                                                from './cart.
 import { initCursor, initNav, initReveal, initNewsletter, initFaq } from './utils.js';
 import { initSmoothScroll }                                        from './smooth-scroll.js';
 import { initPromoBanner }                                         from './promo.js';
+import { track }                                                   from './pixel.js';
 
 function initCustomForm() {
   let selectedColor = 'Black';
@@ -56,6 +57,8 @@ function initCustomForm() {
       ``,
       `Let me know what you can do!`,
     ].filter(l => l !== null).join('\n');
+
+    track('Lead', { content_name: 'Custom shirt request', content_category: 'custom' });
 
     window.open(
       `https://wa.me/19088846483?text=${encodeURIComponent(lines)}`,

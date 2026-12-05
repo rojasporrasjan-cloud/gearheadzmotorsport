@@ -1,6 +1,7 @@
 // ── PRODUCTS DATA ─────────────────────────────────
 import { escapeHTML, cldOptimize } from './utils.js';
 import { PLUS_SIZE_SURCHARGE, hasPlusSizes, isPlusSize, priceFor } from './pricing.js';
+import { track } from './pixel.js';
 
 export const PRODUCTS = [
   {
@@ -456,6 +457,10 @@ function closeModal() {
 
 function openProductModal(product, allProds = PRODUCTS) {
   ensureModal();
+  track('ViewContent', {
+    content_ids: [product.id], content_name: product.name, content_type: 'product',
+    value: Number(product.price || 0), currency: 'USD',
+  });
   let selectedSize = null;
 
   // image

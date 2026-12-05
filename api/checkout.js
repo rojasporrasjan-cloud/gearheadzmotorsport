@@ -9,7 +9,7 @@
 import Stripe from 'stripe';
 import { getDb } from './_firebase.js';
 import { sizeSurcharge } from './_pricing.js';
-import { THANKSGIVING, thanksgivingActive, ensureThanksgivingCoupon } from './_promo.js';
+import { HOLIDAY, holidayActive, ensureHolidayCoupon } from './_promo.js';
 import { packItems } from './_order-items.js';
 
 const normSize = s => String(s ?? '').toUpperCase().replace(/[\s-]/g, '');
@@ -154,12 +154,12 @@ export default async function(req, res) {
       quantity: item.qty,
     }));
 
-    // ── THANKSGIVING PROMO — 10% off through Dec 7, 2026 (Eastern) ──
+    // ── HOLIDAY PROMO — 10% off through Dec 15, 2026 (Eastern) ──
     // Coupon is applied server-side only; the client never controls pricing.
     const discounts = [];
-    if (thanksgivingActive()) {
-      await ensureThanksgivingCoupon(stripe);
-      discounts.push({ coupon: THANKSGIVING.couponId });
+    if (holidayActive()) {
+      await ensureHolidayCoupon(stripe);
+      discounts.push({ coupon: HOLIDAY.couponId });
     }
 
     // ── Create Stripe Checkout Session ───────────────

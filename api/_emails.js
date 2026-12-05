@@ -34,7 +34,7 @@ export async function sendConfirmationEmail(order) {
     </tr>`;
   const breakdownHtml = order.subtotal != null
     ? summaryRow('Subtotal', `$${Number(order.subtotal).toFixed(2)}`)
-      + (order.discount > 0 ? summaryRow('Thanksgiving Sale (10% off)', `−$${Number(order.discount).toFixed(2)}`, '#16a34a') : '')
+      + (order.discount > 0 ? summaryRow('Holiday Sale (10% off)', `−$${Number(order.discount).toFixed(2)}`, '#16a34a') : '')
       + summaryRow('Shipping', `$${Number(order.shippingCost || 0).toFixed(2)}`)
     : '';
 
@@ -175,7 +175,7 @@ export async function sendMerchantNotificationEmail(order) {
       <h2 style="color: #E8001C;">New Order Received! 🏁</h2>
       <p><strong>Order #:</strong> ${order.orderNum}</p>
       <p><strong>Customer:</strong> ${order.customer.name} (${order.customer.email})</p>
-      <p><strong>Total:</strong> $${Number(order.total).toFixed(2)}${order.discount > 0 ? ` <span style="color:#16a34a;">(includes −$${Number(order.discount).toFixed(2)} Thanksgiving discount)</span>` : ''}</p>
+      <p><strong>Total:</strong> $${Number(order.total).toFixed(2)}${order.discount > 0 ? ` <span style="color:#16a34a;">(includes −$${Number(order.discount).toFixed(2)} holiday discount)</span>` : ''}</p>
       <h3>Items:</h3>
       <ul>${itemsHtml}</ul>
       <h3>Shipping Address:</h3>

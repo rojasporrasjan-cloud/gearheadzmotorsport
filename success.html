@@ -87,6 +87,7 @@
 
   <script type="module">
     import { initCursor, initNav } from '/js/utils.js';
+    import { track } from '/js/pixel.js';
 
     // Clear cart
     localStorage.removeItem('ghz-cart');
@@ -117,6 +118,21 @@
             // Format date from Stripe session
             if (order.date) {
               dateVal = new Date(order.date * 1000);
+            }
+
+            // Meta Pixel purchase — once per order, even if the page is reloaded.
+            // The session id doubles as the event id so Meta can de-duplicate.
+            const sentKey = `ghz-px-purchase-${order.id}`;
+            if (order.paymentStatus === 'paid' && !localStorage.getItem(sentKey)) {
+              const items = order.items || [];
+              track('Purchase', {
+                value: Number(order.total) || 0,
+                currency: 'USD',
+                content_type: 'product',
+                content_ids: items.map(i => i.id).filter(Boolean),
+                num_items: items.reduce((n, i) => n + Number(i.qty || 1), 0),
+              }, order.id);
+              localStorage.setItem(sentKey, '1');
             }
             // Note: The order is now saved securely via the Stripe Webhook in the backend.
           }
