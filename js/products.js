@@ -2,6 +2,18 @@
 import { escapeHTML, cldOptimize } from './utils.js';
 import { PLUS_SIZE_SURCHARGE, hasPlusSizes, isPlusSize, priceFor } from './pricing.js';
 import { track } from './pixel.js';
+import { PROMO } from './promo.js';
+
+// Price markup: during the holiday sale show the regular price struck through next to
+// the sale price (the same 10% Stripe takes off at checkout), otherwise the normal price.
+function priceHTML(base, oldPrice) {
+  const fmt = n => `$${Number(n).toFixed(2)}`;
+  if (PROMO.active) {
+    const sale = Math.round(base * (100 - PROMO.discountPercent)) / 100;
+    return `<span class="p-was">${fmt(base)}</span><span class="p-now">${fmt(sale)}</span>`;
+  }
+  return `${oldPrice ? `<span class="p-was">${fmt(oldPrice)}</span>` : ''}${fmt(base)}`;
+}
 
 export const PRODUCTS = [
   {
@@ -401,9 +413,7 @@ export function buildCard(p) {
           ? `<div style="font-family:'JetBrains Mono', monospace; font-size:0.6rem; letter-spacing:0.5px; color:#ff003c; margin-bottom:0.35rem;">🎁 FREE STICKER · WHILE SUPPLIES LAST</div>`
           : ''}
         <div class="p-foot">
-          <span class="p-price">
-            ${p.oldPrice ? `<span style="text-decoration:line-through; opacity:0.6; font-size:0.85em; margin-right:6px;">$${p.oldPrice}.00</span>` : ''}$${p.price}.00
-          </span>
+          <span class="p-price">${priceHTML(p.price, p.oldPrice)}</span>
           ${hasPlusSizes(p)
             ? `<span style="font-family:'JetBrains Mono', monospace; font-size:0.6rem; letter-spacing:0.5px; opacity:0.6;">2XL+ &nbsp;+$${PLUS_SIZE_SURCHARGE}</span>`
             : ''}
@@ -486,7 +496,8 @@ function openProductModal(product, allProds = PRODUCTS) {
     const unit = priceFor(product, size);
     const plus = isPlusSize(size);
     priceEl.innerHTML = `
-      ${product.oldPrice ? `<span style="text-decoration:line-through; opacity:0.6; font-size:0.85em; margin-right:8px;">$${product.oldPrice}.00</span>` : ''}$${unit}.00
+      ${priceHTML(unit, product.oldPrice)}
+      ${PROMO.active ? `<span class="p-sale-tag">HOLIDAY −${PROMO.discountPercent}%</span>` : ''}
       ${plus ? `<span style="font-size:0.6em; opacity:0.7; margin-left:8px; letter-spacing:1px;">INCLUDES +$${PLUS_SIZE_SURCHARGE} ${escapeHTML(size)}</span>` : ''}`;
   }
   renderPrice(null);
@@ -585,7 +596,7 @@ function openProductModal(product, allProds = PRODUCTS) {
           <img src="${cldOptimize(p.img, { w: 300 })}" style="width:100%; aspect-ratio:1/1; object-fit:cover; background:#0d0d0d; border:1px solid rgba(255,255,255,0.1);" />
           <div>
             <div style="font-size:0.75rem; text-overflow:ellipsis; white-space:nowrap; overflow:hidden;">${escapeHTML(p.name)}</div>
-            <div style="font-family:'JetBrains Mono', monospace; font-size:0.7rem; color:#aaa;">$${p.price}.00</div>
+            <div style="font-family:'JetBrains Mono', monospace; font-size:0.7rem; color:#aaa;">${priceHTML(p.price, p.oldPrice)}</div>
           </div>
         </div>
       `).join('');

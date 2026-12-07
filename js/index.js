@@ -20,12 +20,13 @@ function initPreloader() {
       setTimeout(() => { wrap.style.display = 'none'; revealPage(); initHeroText(); }, 640);
       return;
     }
-    bar.style.width = n + '%';
-    n++;
-    setTimeout(tick, n > 85 ? 8 : n > 55 ? 12 : 18);
+    bar.style.width = Math.min(n, 100) + '%';
+    n += 3;
+    // ~0.5s total: a long intro costs visitors who came from an ad to buy
+    setTimeout(tick, 14);
   };
 
-  setTimeout(tick, 250);
+  setTimeout(tick, 120);
 }
 
 // ── REVEAL PAGE ───────────────────────────────────

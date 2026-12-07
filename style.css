@@ -3475,3 +3475,100 @@ input, .nl-input {
 @media (max-width: 600px) {
   .custom-steps-grid  { gap: 1rem !important; }
 }
+/* ── CONVERSION TWEAKS (Dec 2026) ─────────────────────
+   Trust strip, sale price on cards, and a phone layout that shows
+   shirts on the first screen. */
+.trust-strip {
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+.trust-strip li {
+  background: var(--ink, #0a0a0a);
+  padding: .8rem 1rem;
+  font-family: 'Inter', sans-serif;
+  font-size: .78rem;
+  letter-spacing: .02em;
+  color: rgba(255,255,255,0.78);
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+#featured .trust-strip { margin: 1.5rem 0 0; }
+
+.p-price .p-was {
+  text-decoration: line-through;
+  opacity: .5;
+  font-size: .85em;
+  font-weight: 400;
+  margin-right: .45rem;
+}
+.p-price .p-now,
+.pmodal-price .p-now { color: #ff3b4f; }
+.pmodal-price .p-was {
+  text-decoration: line-through;
+  opacity: .5;
+  font-size: .8em;
+  margin-right: .6rem;
+}
+.p-sale-tag {
+  display: inline-block;
+  margin-left: .6rem;
+  padding: .15rem .5rem;
+  background: var(--red);
+  color: #fff;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: .55em;
+  letter-spacing: .08em;
+  vertical-align: middle;
+}
+
+@media (max-width: 768px) {
+  .trust-strip { grid-template-columns: 1fr 1fr; }
+  .trust-strip li { font-size: .72rem; padding: .65rem .75rem; }
+}
+
+@media (max-width: 480px) {
+  /* store: shorter hero so the first products show on the first screen */
+  .page-hero { height: auto; min-height: 0; padding: 1.75rem 1.25rem 1.25rem; }
+  .page-hero .sec-title { font-size: 2.4rem; }
+
+  /* two products per row, like every apparel store on a phone */
+  .products-grid { grid-template-columns: 1fr 1fr; }
+  .featured-grid { grid-template-columns: 1fr 1fr; }
+  .featured-grid > .p-card:first-child { grid-column: 1 / -1; }
+  .products-grid .p-card-body,
+  .featured-grid .p-card-body { padding: .7rem .7rem .9rem; }
+  .products-grid .p-name,
+  .featured-grid .p-name { font-size: .78rem; margin-bottom: .45rem; line-height: 1.25; }
+  .products-grid .p-foot,
+  .featured-grid .p-foot { flex-wrap: wrap; gap: .2rem .5rem; }
+  .products-grid .p-price,
+  .featured-grid .p-price { font-size: .8rem; }
+
+  .filter-bar { margin-bottom: 1rem; }
+  .trust-strip { margin-bottom: 1rem; }
+}
+
+@media (max-width: 480px) {
+  .page-hero + .sec-full { padding-top: 1.25rem; }
+}
+
+@media (max-width: 480px) {
+  /* one swipeable row of filters + trust points instead of stacked blocks */
+  .filter-sort-bar { margin-bottom: 1rem; flex-wrap: nowrap; flex-direction: column; align-items: stretch; gap: 0; }
+  .filter-sort-bar .filter-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .filter-sort-bar .filter-bar::-webkit-scrollbar { display: none; }
+  .filter-sort-bar .f-btn { flex: 0 0 auto; padding: .65rem .9rem; font-size: .7rem; }
+  .sort-wrap { justify-content: flex-end; padding: .4rem 0; }
+  .sort-label { display: none; }
+
+  .trust-strip { display: flex; overflow-x: auto; scrollbar-width: none; border-left: 0; border-right: 0; }
+  .trust-strip::-webkit-scrollbar { display: none; }
+  .trust-strip li { flex: 0 0 auto; white-space: nowrap; font-size: .7rem; padding: .55rem .8rem; }
+}
