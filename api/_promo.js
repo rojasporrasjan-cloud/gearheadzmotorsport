@@ -1,13 +1,13 @@
 // ── HOLIDAY PROMO (SERVER COPY) ───────────────────
 // Mirror of js/promo.js. Ends at midnight Eastern (the shop is in New Jersey)
-// at the close of December 15, 2026. Keep both files in sync.
+// at the close of December 25, 2026. Keep both files in sync.
 // A new coupon id because Stripe can't move a coupon's redeem_by date: the
-// old THANKSGIVING_2026 coupon expires Dec 8.
+// earlier HOLIDAY_2026 coupon expires Dec 15 (and THANKSGIVING_2026 on Dec 8).
 
 export const HOLIDAY = {
-  couponId: 'HOLIDAY_2026',
+  couponId: 'HOLIDAY_2026_XMAS',
   percentOff: 10,
-  end: new Date('2026-12-16T05:00:00Z'),
+  end: new Date('2026-12-26T05:00:00Z'),
 };
 
 export function holidayActive(now = new Date()) {

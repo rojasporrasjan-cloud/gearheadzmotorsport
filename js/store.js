@@ -95,7 +95,7 @@ async function initStore() {
       html = `
         <div style="grid-column: 1 / -1; background: rgba(232, 0, 28, 0.06); border: 1px solid rgba(232, 0, 28, 0.35); padding: 1.5rem; text-align: center; margin-bottom: 1rem;">
           <div style="font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; color: #fff; letter-spacing: 1px;">🎄 HOLIDAY SALE — ${PROMO.discountPercent}% OFF EVERYTHING</div>
-          <p style="font-family: 'Inter', sans-serif; font-size: 0.9rem; color: #aaa; margin: 0.4rem 0 0;">Discount applied automatically at checkout. Ends December 15.</p>
+          <p style="font-family: 'Inter', sans-serif; font-size: 0.9rem; color: #aaa; margin: 0.4rem 0 0;">Discount applied automatically at checkout. Ends December 25.</p>
         </div>` + html;
     }
 

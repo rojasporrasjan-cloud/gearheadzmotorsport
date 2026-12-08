@@ -1,11 +1,11 @@
 // ── HOLIDAY PROMO ────────────────────────────────────
 // 10% off everything — discount applied server-side via Stripe coupon.
-// Started as the Thanksgiving sale; extended to midnight Eastern closing Dec 15.
+// Started as the Thanksgiving sale; extended to midnight Eastern closing Dec 25.
 // Keep in sync with api/_promo.js.
 
 export const PROMO = {
   discountPercent: 10,
-  end: new Date('2026-12-16T05:00:00Z'),
+  end: new Date('2026-12-26T05:00:00Z'),
   get active() { return new Date() < this.end; },
 };
 
@@ -25,7 +25,7 @@ export function initPromoBanner() {
   bar.innerHTML = `
     <span class="promo-label">🎄 HOLIDAY SALE — 10% OFF EVERYTHING</span>
     <span class="promo-countdown" id="promo-countdown"></span>
-    <span class="promo-note">APPLIED AT CHECKOUT · ENDS DEC 15</span>`;
+    <span class="promo-note">APPLIED AT CHECKOUT · ENDS DEC 25</span>`;
 
   document.body.insertAdjacentElement('afterbegin', bar);
 

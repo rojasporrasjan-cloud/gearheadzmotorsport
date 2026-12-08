@@ -154,7 +154,7 @@ export default async function(req, res) {
       quantity: item.qty,
     }));
 
-    // ── HOLIDAY PROMO — 10% off through Dec 15, 2026 (Eastern) ──
+    // ── HOLIDAY PROMO — 10% off through Dec 25, 2026 (Eastern) ──
     // Coupon is applied server-side only; the client never controls pricing.
     const discounts = [];
     if (holidayActive()) {
