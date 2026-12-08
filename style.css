@@ -3585,3 +3585,40 @@ input, .nl-input {
 .apparel-note a { color: var(--red); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .apparel-note a:hover { text-decoration: underline; }
 @media (max-width: 480px) { .apparel-note { font-size: 0.82rem; margin: -0.25rem 0 1.25rem; text-align: left; } }
+
+/* ── FLOATING WHATSAPP BUTTON ─────────────────────── */
+#wa-fab {
+  position: fixed;
+  right: 1.25rem;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  z-index: 650; /* above the page and nav, below cart (700) and modals (800+) */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 56px;
+  min-width: 56px;
+  padding: 0 14px;
+  border-radius: 28px;
+  background: #25D366;
+  color: #fff;
+  text-decoration: none;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .45);
+  transition: transform .2s, box-shadow .2s;
+}
+#wa-fab:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(0, 0, 0, .55); }
+#wa-fab svg { flex-shrink: 0; }
+#wa-fab .wa-fab-label {
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
+  font-size: .9rem;
+  white-space: nowrap;
+  max-width: 0;
+  overflow: hidden;
+  transition: max-width .3s, margin .3s;
+}
+#wa-fab:hover .wa-fab-label,
+#wa-fab:focus-visible .wa-fab-label { max-width: 220px; margin-left: .6rem; }
+@media (max-width: 768px) {
+  #wa-fab { right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); height: 52px; min-width: 52px; padding: 0 12px; }
+}
+@media print { #wa-fab { display: none; } }

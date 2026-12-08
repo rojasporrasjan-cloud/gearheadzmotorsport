@@ -22,7 +22,7 @@ export function initSmoothScroll() {
   // These IDs are direct children of body that must stay fixed:
   const FIXED_IDS = new Set([
     'cursor', 'toast-wrap', 'cart-overlay', 'cart-sidebar',
-    'pmodal', 'pmodal-overlay', 'preloader'
+    'pmodal', 'pmodal-overlay', 'preloader', 'wa-fab'
   ]);
 
   function setupDOM() {
