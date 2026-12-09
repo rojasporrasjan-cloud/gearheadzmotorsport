@@ -1,7 +1,7 @@
 // Adds the new hoodie and the Turbi pillow to the live store (Firestore "products").
 // No deploy needed: the store and checkout read Firestore directly.
 //
-// 1. Fill in the values Elsa sends (every field marked TODO).
+// Values from Elsa (Dec 8, 2026).
 // 2. Preview:  node scripts/add_hoodie_pillow.mjs
 // 3. Write:    node scripts/add_hoodie_pillow.mjs --apply
 //
@@ -15,20 +15,22 @@ import { getFirestore } from 'firebase-admin/firestore';
 const PRODUCTS = [
   {
     id: 'p-hoodie-turbo',
-    name: 'TODO',                 // e.g. 'TURBO GRAFFITI HOODIE' (uppercase, like the other products)
-    price: 'TODO',                // number in USD, e.g. 55
+    name: 'GEARHEADZ TURBO HOODIE (BLACK)',
+    price: 45,                    // Elsa, Dec 8. 2XL and up get the store-wide +$2 at checkout
     cat: 'APPAREL',
-    sizes: 'TODO',                // e.g. ['S', 'M', 'L', 'XL', '2XL']
+    sizes: ['YOUTH S', 'YOUTH M', 'YOUTH L', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL'],
     badge: 'NEW DROP',
+    desc: 'Black hoodie with the GearHeadz turbo graffiti design. Sizes from youth to 4XL.',
     img: 'https://res.cloudinary.com/db4ld8cy2/image/upload/v1796713827/gearheadz/products/mjv1grz00mf7vca8impw.jpg',
   },
   {
     id: 'p-turbi-pillow',
-    name: 'TODO',                 // e.g. 'TURBI PILLOW'
-    price: 'TODO',                // number in USD
+    name: 'TURBI PILLOW',
+    price: 30,                    // Elsa, Dec 8
     cat: 'ACCESSORIES',
     sizes: ['ONE SIZE'],
     badge: 'NEW DROP',
+    desc: 'Turbi, our mascot, as a pillow. Measures 15.5 x 11 in and has a zipper so you can add more stuffing.',
     img: 'https://res.cloudinary.com/db4ld8cy2/image/upload/v1796713828/gearheadz/products/sbqb205bkueubcrayq5p.jpg',
   },
 ];

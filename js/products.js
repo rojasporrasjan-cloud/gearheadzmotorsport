@@ -442,6 +442,7 @@ function ensureModal() {
       <div class="pmodal-name" id="pmodal-name"></div>
       <div class="pmodal-price" id="pmodal-price"></div>
       <div id="pmodal-promo"></div>
+      <p class="pmodal-desc" id="pmodal-desc" hidden></p>
       <div class="pmodal-sz-label">SELECT SIZE</div>
       <button class="pmodal-sg-btn" id="pmodal-sg-btn">📐 SIZE GUIDE</button>
       <div class="pmodal-sizes" id="pmodal-sizes"></div>
@@ -501,6 +502,15 @@ function openProductModal(product, allProds = PRODUCTS) {
       ${plus ? `<span style="font-size:0.6em; opacity:0.7; margin-left:8px; letter-spacing:1px;">INCLUDES +$${PLUS_SIZE_SURCHARGE} ${escapeHTML(size)}</span>` : ''}`;
   }
   renderPrice(null);
+
+  // description (size, material, colours…) — plain text from the catalog
+  const descEl = document.getElementById('pmodal-desc');
+  if (descEl) {
+    // the sticker products' desc only repeats the sticker box below
+    const desc = product.sticker ? '' : (product.desc || '');
+    descEl.textContent = desc;
+    descEl.hidden = !desc;
+  }
 
   // promo — free sticker (flag, or the legacy badge that used to carry it)
   const promoEl = document.getElementById('pmodal-promo');
