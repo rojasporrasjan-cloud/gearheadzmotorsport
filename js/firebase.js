@@ -57,6 +57,7 @@ export async function getFirebase() {
     signInWithEmailAndPassword: authMod.signInWithEmailAndPassword,
     signOut:                    authMod.signOut,
     onAuthStateChanged:         authMod.onAuthStateChanged,
+    sendPasswordResetEmail:     authMod.sendPasswordResetEmail,
 
     // ── Storage helpers ──
     ref:            storageMod.ref,

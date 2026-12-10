@@ -56,6 +56,10 @@
       transition: opacity .2s; }
     .al-btn:hover { opacity: .85; }
     .al-btn:disabled { opacity: .4; cursor: not-allowed; }
+    .al-forgot { display:block; margin:1rem auto 0; background:none; border:0; color:#a8a8a8; font-size:.75rem; text-decoration:underline; cursor:pointer; }
+    .al-forgot:hover { color:#fff; }
+    #a-login-msg { color:#7ddc8f; font-size:.75rem; text-align:center; line-height:1.5; margin-top:.6rem; }
+    #a-login-msg:empty { display:none; }
     #a-login-err { color: var(--red); font-size: .75rem; text-align: center;
       margin-top: .75rem; min-height: 1.2rem; }
     .al-note { color: var(--muted); font-size: .7rem; text-align: center;
@@ -719,6 +723,8 @@
         </div>
         <button class="al-btn" type="submit" id="al-submit">ENTRAR</button>
         <p id="a-login-err"></p>
+        <button type="button" class="al-forgot" id="al-forgot">¿Olvidaste tu contraseña?</button>
+        <p id="a-login-msg" role="status"></p>
       </form>
     </div>
   </div>

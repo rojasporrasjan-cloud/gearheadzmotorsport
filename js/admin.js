@@ -27,6 +27,7 @@ let saveFn      = null;
 // ── BOOT ──────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('a-login-form').addEventListener('submit', handleLogin);
+  document.getElementById('al-forgot')?.addEventListener('click', handleForgot);
   document.getElementById('as-logout').addEventListener('click', handleLogout);
   document.getElementById('a-dw-close').addEventListener('click', closeDrawer);
   document.getElementById('a-drawer-overlay').addEventListener('click', closeDrawer);
@@ -115,6 +116,33 @@ async function handleLogin(e) {
     errEl.textContent = err.code === 'auth/invalid-credential'
       ? 'Email o contraseña incorrectos' : err.message;
     btn.disabled = false; btn.textContent = 'ENTRAR';
+  }
+}
+
+async function handleForgot() {
+  const email = document.getElementById('al-email').value.trim();
+  const errEl = document.getElementById('a-login-err');
+  const msgEl = document.getElementById('a-login-msg');
+  const btn   = document.getElementById('al-forgot');
+  errEl.textContent = ''; msgEl.textContent = '';
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    errEl.textContent = 'Escribe tu email arriba y vuelve a tocar "¿Olvidaste tu contraseña?"';
+    document.getElementById('al-email').focus();
+    return;
+  }
+  if (!fbReady) { errEl.textContent = 'No disponible en este modo.'; return; }
+  btn.disabled = true;
+  try {
+    const fb = await getFirebase();
+    await fb.sendPasswordResetEmail(fb.auth, email);
+    msgEl.textContent = `Listo. Si ${email} tiene acceso al admin, te llegó un correo para crear una contraseña nueva (revisa también spam).`;
+  } catch (err) {
+    errEl.textContent = err.code === 'auth/too-many-requests'
+      ? 'Demasiados intentos. Espera unos minutos.'
+      : err.code === 'auth/invalid-email' ? 'Ese email no es válido.'
+      : 'No se pudo enviar el correo. Intenta de nuevo.';
+  } finally {
+    btn.disabled = false;
   }
 }
 
