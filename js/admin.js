@@ -18,6 +18,7 @@ const BADGES        = ['', 'NEW DROP', 'LIMITED'];
 
 // ── UTILS ─────────────────────────────────────────
 import { escapeHTML, cldOptimize } from './utils.js';
+import { orderDetailHtml, contactButtons, printInvoice, addressText } from './admin-orders.js';
 
 let currentSec  = 'dashboard';
 let saveFn      = null;
@@ -1223,28 +1224,34 @@ async function renderOrders() {
 
       // ── Action buttons based on current status ────
       let actionsHtml = '';
+      const viewBtns = `
+          <button class="a-btn-edit view-order" style="border-color:var(--snow)">👁 Ver pedido</button>
+          <button class="a-btn-edit print-invoice">🧾 Factura</button>`;
       if (o.status === 'Confirmed' || o.status === 'Pending') {
-        actionsHtml = `
+        actionsHtml = `${viewBtns}
           <button class="a-btn-edit mark-shipped" style="border-color:var(--yellow);color:var(--yellow)">📦 Marcar Enviado</button>
           <button class="a-btn-del delete-order">Eliminar</button>`;
       } else if (o.status === 'Shipped') {
-        actionsHtml = `
+        actionsHtml = `${viewBtns}
           <button class="a-btn-edit mark-completed" style="border-color:var(--green);color:var(--green)">✔ Completar</button>
           <button class="a-btn-del delete-order">Eliminar</button>`;
       } else {
-        actionsHtml = `
+        actionsHtml = `${viewBtns}
           <button class="a-btn-edit reopen-order" style="border-color:#666;color:var(--muted)">↩ Reabrir</button>
           <button class="a-btn-del delete-order">Eliminar</button>`;
       }
 
       return `
         <tr data-order-id="${o.id}">
-          <td style="font-family:'JetBrains Mono', monospace;font-size:.8rem;font-weight:500">${o.orderNum || o.id.slice(-8).toUpperCase()}</td>
+          <td style="font-family:'JetBrains Mono', monospace;font-size:.8rem;font-weight:500">
+            <button class="view-order ao-num-link" title="Ver pedido completo">${escapeHTML(o.orderNum || o.id.slice(-8).toUpperCase())}</button>
+          </td>
           <td style="font-size:.78rem;white-space:nowrap">${dateStr}</td>
           <td>
             <div class="a-order-customer">${escapeHTML(o.customer?.name || 'Invitado')}</div>
             <div class="a-order-email">${escapeHTML(o.customer?.email || '')}</div>
             <div class="a-order-phone">${escapeHTML(o.customer?.phone || '')}</div>
+            ${contactButtons(o, { compact: true })}
           </td>
           <td>
             <div class="a-order-items" style="min-width:180px">${itemsHtml}</div>
@@ -1348,58 +1355,19 @@ async function renderOrders() {
     const orderId = tr.dataset.orderId;
     const order = allOrders.find(x => x.id === orderId);
 
+    // ── Full order view (customer, items, totals, contact, invoice) ──
+    if (e.target.closest('.view-order')) {
+      openOrderDrawer(order, runFilter);
+    }
+
+    // ── Printable invoice ──
+    if (e.target.closest('.print-invoice')) {
+      try { printInvoice(order); } catch (err) { toast(err.message, 'err'); }
+    }
+
     // ── Mark as Shipped (opens drawer for tracking) ──
     if (e.target.classList.contains('mark-shipped')) {
-      openDrawer('MARCAR COMO ENVIADO', `
-        <div class="a-field">
-          <label>NÚMERO DE TRACKING (opcional)</label>
-          <input class="a-input" id="ship-tracking" placeholder="Ej. 1Z999AA10123456784" />
-        </div>
-        <div class="a-field">
-          <label>TRANSPORTISTA</label>
-          <select class="a-select" id="ship-carrier">
-            <option value="USPS">USPS</option>
-            <option value="UPS">UPS</option>
-            <option value="FedEx">FedEx</option>
-            <option value="DHL">DHL</option>
-            <option value="Other">Otro</option>
-          </select>
-        </div>
-        <div class="a-field">
-          <label>NOTAS PARA EL CLIENTE (opcional)</label>
-          <textarea class="a-textarea" id="ship-notes" rows="2" placeholder="Ej. Tu pedido fue enviado hoy..."></textarea>
-        </div>
-      `, async () => {
-        const tracking = document.getElementById('ship-tracking').value.trim();
-        const carrier = document.getElementById('ship-carrier').value;
-        const notes = document.getElementById('ship-notes').value.trim();
-        try {
-          await updateOrderStatus(orderId, 'Shipped', { trackingNumber: tracking, trackingCarrier: carrier, shippingNotes: notes, shippedAt: Date.now() });
-          
-          // ── Send Shipping Email via Vercel API ──
-          if (order.customer && order.customer.email) {
-            fetch('/api/send-email', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                type: 'shipped',
-                orderId: order.orderNum || orderId,
-                trackingNumber: tracking,
-                trackingCarrier: carrier,
-                shippingNotes: notes,
-                customerEmail: order.customer.email,
-                customerName: order.customer.name
-              })
-            }).catch(e => console.error('Failed to trigger shipping email', e));
-          }
-
-          order.status = 'Shipped';
-          order.trackingNumber = tracking;
-          order.trackingCarrier = carrier;
-          toast('📦 Order marked as shipped ✓ (Email sent)');
-          runFilter();
-        } catch (err) { toast(err.message, 'err'); }
-      });
+      openShipDrawer(order, runFilter);
     }
 
     // ── Mark as Completed ──
@@ -1443,6 +1411,77 @@ async function renderOrders() {
         toast('Address copied to clipboard');
       }
     }
+  });
+}
+
+// ── ORDER DRAWERS ─────────────────────────────────
+function openOrderDrawer(order, refresh) {
+  openDrawer(`PEDIDO ${order.orderNum || ''}`, orderDetailHtml(order), null);
+  document.getElementById('a-drawer').classList.add('wide');
+
+  const canShip = order.status === 'Confirmed' || order.status === 'Pending';
+  document.getElementById('a-dw-ft').innerHTML = `
+    <button class="a-btn-primary" id="ao-invoice">🧾 FACTURA / IMPRIMIR</button>
+    ${canShip ? '<button class="a-btn-secondary" id="ao-ship" style="border-color:var(--yellow);color:var(--yellow)">📦 Marcar enviado</button>' : ''}
+    <button class="a-btn-secondary" id="ao-close">Cerrar</button>`;
+  document.getElementById('ao-invoice').addEventListener('click', () => {
+    try { printInvoice(order); } catch (err) { toast(err.message, 'err'); }
+  });
+  document.getElementById('ao-close').addEventListener('click', closeDrawer);
+  document.getElementById('ao-ship')?.addEventListener('click', () => openShipDrawer(order, refresh));
+  document.querySelector('#a-dw-body [data-copy-addr]')?.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(addressText(order)); toast('Dirección copiada'); }
+    catch { toast('No se pudo copiar', 'err'); }
+  });
+}
+
+function openShipDrawer(order, refresh) {
+  const orderId = order.id;
+  openDrawer('MARCAR COMO ENVIADO', `
+    <p style="font-size:.8rem;color:var(--muted);margin-bottom:1rem;line-height:1.5">
+      Al guardar, el pedido pasa a <b>Enviado</b> y le llega un correo al cliente con el número de rastreo.
+    </p>
+    <div class="a-field">
+      <label>NÚMERO DE TRACKING (opcional)</label>
+      <input class="a-input" id="ship-tracking" placeholder="Ej. 9400 1000 0000 0000 0000 00" />
+    </div>
+    <div class="a-field">
+      <label>TRANSPORTISTA</label>
+      <select class="a-select" id="ship-carrier">
+        <option value="USPS">USPS</option>
+        <option value="UPS">UPS</option>
+        <option value="FedEx">FedEx</option>
+        <option value="DHL">DHL</option>
+        <option value="Other">Otro / entrega en persona</option>
+      </select>
+    </div>
+    <div class="a-field">
+      <label>NOTA PARA EL CLIENTE (opcional, en inglés)</label>
+      <textarea class="a-textarea" id="ship-notes" rows="2" placeholder="Ex. Thanks for your order! It ships today."></textarea>
+    </div>
+  `, async () => {
+    document.getElementById('a-drawer').classList.remove('wide');
+    const tracking = document.getElementById('ship-tracking').value.trim();
+    const carrier = document.getElementById('ship-carrier').value;
+    const notes = document.getElementById('ship-notes').value.trim();
+    await updateOrderStatus(orderId, 'Shipped', { trackingNumber: tracking, trackingCarrier: carrier, shippingNotes: notes, shippedAt: Date.now() });
+    Object.assign(order, { status: 'Shipped', trackingNumber: tracking, trackingCarrier: carrier, shippingNotes: notes });
+    refresh();
+
+    // Shipping email: the server checks this login is an admin and reads the
+    // customer's email from the order itself.
+    let emailed = false;
+    try {
+      const fb = await getFirebase();
+      const idToken = await fb?.auth?.currentUser?.getIdToken();
+      const res = await fetch('/api/send-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}) },
+        body: JSON.stringify({ type: 'shipped', orderDocId: orderId }),
+      });
+      emailed = res.ok;
+    } catch (err) { console.error('Shipping email', err); }
+    toast(emailed ? '📦 Marcado como enviado — correo enviado al cliente' : '📦 Marcado como enviado (el correo no salió: avísale por WhatsApp)', emailed ? 'ok' : 'err');
   });
 }
 

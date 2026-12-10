@@ -6,6 +6,7 @@
 
 import { initializeApp, getApps, getApp, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+import { getAuth } from 'firebase-admin/auth';
 
 let _db = null;
 let _initError = null;
@@ -56,4 +57,25 @@ export async function claimOnce(db, ref, field) {
 
 export async function release(ref, field) {
   await ref.set({ [field]: false }, { merge: true });
+}
+
+/**
+ * Checks the "Authorization: Bearer <Firebase ID token>" of an admin-panel
+ * request. Returns the admin's email if it belongs to an active admin in the
+ * users collection (same rule as firestore.rules), otherwise null.
+ */
+export async function verifyAdmin(req) {
+  const db = ensureInit();
+  if (!db) return null;
+  const m = String(req.headers?.authorization || '').match(/^Bearer (.+)$/);
+  if (!m) return null;
+  try {
+    const decoded = await getAuth(getApp()).verifyIdToken(m[1]);
+    const email = String(decoded.email || '').toLowerCase();
+    if (!email) return null;
+    const user = await db.collection('users').doc(email).get();
+    return user.exists && user.data().active === true ? email : null;
+  } catch {
+    return null;
+  }
 }

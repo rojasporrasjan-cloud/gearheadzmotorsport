@@ -4,6 +4,9 @@ import { Resend } from 'resend';
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || 'GearHeadz Sales <ventas@gearheadzmotorsports.com>';
 
+// Text typed in the admin panel goes into email HTML: escape it.
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 export async function sendConfirmationEmail(order) {
   if (!resend) {
     console.warn('[Emails] RESEND_API_KEY not configured. Skipping confirmation email.');
@@ -106,6 +109,12 @@ export async function sendShippingEmail(orderId, trackingNumber, trackingCarrier
   if (carrierLower.includes('ups')) trackingLink = `https://www.ups.com/track?tracknum=${trackingNumber}`;
   else if (carrierLower.includes('usps')) trackingLink = `https://tools.usps.com/go/TrackConfirmAction?tLabels=${trackingNumber}`;
   else if (carrierLower.includes('fedex')) trackingLink = `https://www.fedex.com/fedextrack/?trknbr=${trackingNumber}`;
+
+  orderId = esc(orderId); customerName = esc(customerName);
+  trackingCarrier = esc(trackingCarrier); shippingNotes = esc(shippingNotes);
+  const trackingRaw = String(trackingNumber || '').replace(/\s+/g, '');
+  trackingNumber = esc(trackingNumber);
+  if (trackingLink !== '#') trackingLink = trackingLink.replace(/=[^=]*$/, '=' + encodeURIComponent(trackingRaw));
 
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
