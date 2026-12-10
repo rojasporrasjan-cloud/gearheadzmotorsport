@@ -58,6 +58,9 @@ export async function getFirebase() {
     signOut:                    authMod.signOut,
     onAuthStateChanged:         authMod.onAuthStateChanged,
     sendPasswordResetEmail:     authMod.sendPasswordResetEmail,
+    setPersistence:             authMod.setPersistence,
+    browserLocalPersistence:    authMod.browserLocalPersistence,
+    browserSessionPersistence:  authMod.browserSessionPersistence,
 
     // ── Storage helpers ──
     ref:            storageMod.ref,

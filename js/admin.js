@@ -28,6 +28,10 @@ let saveFn      = null;
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('a-login-form').addEventListener('submit', handleLogin);
   document.getElementById('al-forgot')?.addEventListener('click', handleForgot);
+  // Recordarme: rellena el último email usado en este dispositivo
+  const savedEmail = localStorage.getItem('ghz-admin-email');
+  if (savedEmail) document.getElementById('al-email').value = savedEmail;
+  if (localStorage.getItem('ghz-admin-remember') === '0') document.getElementById('al-remember').checked = false;
   document.getElementById('as-logout').addEventListener('click', handleLogout);
   document.getElementById('a-dw-close').addEventListener('click', closeDrawer);
   document.getElementById('a-drawer-overlay').addEventListener('click', closeDrawer);
@@ -105,7 +109,14 @@ async function handleLogin(e) {
   try {
     if (fbReady) {
       const fb = await getFirebase();
+      const remember = document.getElementById('al-remember').checked;
+      // Recordarme = la sesión queda abierta en este dispositivo hasta tocar "Salir".
+      // Sin marcar = se cierra al cerrar el navegador.
+      await fb.setPersistence(fb.auth, remember ? fb.browserLocalPersistence : fb.browserSessionPersistence);
       await fb.signInWithEmailAndPassword(fb.auth, email, pass);
+      localStorage.setItem('ghz-admin-remember', remember ? '1' : '0');
+      if (remember) localStorage.setItem('ghz-admin-email', email);
+      else localStorage.removeItem('ghz-admin-email');
       // El observador onAuthStateChanged cargará showApp
     } else {
       if (pass !== FALLBACK_PASS) throw new Error('Contraseña incorrecta');

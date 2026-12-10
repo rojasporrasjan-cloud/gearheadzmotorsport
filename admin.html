@@ -56,6 +56,8 @@
       transition: opacity .2s; }
     .al-btn:hover { opacity: .85; }
     .al-btn:disabled { opacity: .4; cursor: not-allowed; }
+    .al-remember { display:flex; align-items:center; gap:.5rem; margin:-.2rem 0 1rem; font-size:.78rem; color:#c8c8c8; cursor:pointer; user-select:none; }
+    .al-remember input { width:16px; height:16px; accent-color:var(--red); cursor:pointer; }
     .al-forgot { display:block; margin:1rem auto 0; background:none; border:0; color:#a8a8a8; font-size:.75rem; text-decoration:underline; cursor:pointer; }
     .al-forgot:hover { color:#fff; }
     #a-login-msg { color:#7ddc8f; font-size:.75rem; text-align:center; line-height:1.5; margin-top:.6rem; }
@@ -721,6 +723,7 @@
           <label>CONTRASEÑA</label>
           <input type="password" id="al-pass" placeholder="••••••••" required autocomplete="current-password" />
         </div>
+        <label class="al-remember"><input type="checkbox" id="al-remember" checked /> Recordarme en este dispositivo</label>
         <button class="al-btn" type="submit" id="al-submit">ENTRAR</button>
         <p id="a-login-err"></p>
         <button type="button" class="al-forgot" id="al-forgot">¿Olvidaste tu contraseña?</button>
