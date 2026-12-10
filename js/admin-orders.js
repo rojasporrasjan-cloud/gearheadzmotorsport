@@ -2,6 +2,8 @@
 // Everything Elsa and Chris need to handle one order: who bought, what, where
 // it ships, how to reach the customer, and a printable invoice.
 import { escapeHTML } from './utils.js';
+// Circular with admin-sales.js on purpose: both only call each other at render time.
+import { ageText, ageLevel, statusChip, money, sourceGroup, TO_SHIP } from './admin-sales.js';
 
 const STORE = {
   name: 'GearHeadz Motorsports',
@@ -10,7 +12,6 @@ const STORE = {
   whatsapp: '+1 (908) 884-6483',
 };
 
-const money = n => '$' + (Number(n) || 0).toFixed(2);
 const firstName = o => String(o.customer?.name || o.shipping?.name || '').trim().split(/\s+/)[0] || '';
 
 export function orderNumber(o) {
@@ -60,7 +61,7 @@ const STATUS_ES = {
   Confirmed: ['✓ CONFIRMADO — falta enviar', 'ok'],
   Pending: ['⏳ PENDIENTE', 'pending'],
   Shipped: ['📦 ENVIADO', 'ship'],
-  Completed: ['✔ COMPLETADO', 'done'],
+  Completed: ['✔ ENTREGADO', 'done'],
 };
 
 /** Body of the order drawer. */
@@ -214,4 +215,50 @@ export function printInvoice(o) {
 /** Plain-text address for the clipboard. */
 export function addressText(o) {
   return addressLines(o).join('\n');
+}
+
+// ── ORDER CARD (orders list) ──────────────────────
+
+export function orderCardHtml(o) {
+  const toShip = TO_SHIP.has(o.status);
+  const lvl = toShip && o.date ? ageLevel(o.date) : 0;
+  const tone = toShip ? (lvl === 2 ? 'late' : 'todo') : o.status === 'Shipped' ? 'ship' : 'done';
+  const a = o.shipping?.address;
+  const where = a ? [a.city, a.state].filter(Boolean).join(', ') : '';
+  const src = sourceGroup(o);
+  const date = o.date
+    ? new Date(o.date * 1000).toLocaleString('es-ES', { timeZone: 'America/New_York', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+    : '—';
+
+  const next = toShip
+    ? '<button class="oc-btn go mark-shipped">📦 Marcar enviado</button>'
+    : o.status === 'Shipped'
+      ? '<button class="oc-btn go green mark-completed">✔ Entregado</button>'
+      : '<button class="oc-btn reopen-order">↩ Reabrir</button>';
+
+  return `<article class="oc ${tone}" data-order-id="${escapeHTML(o.id)}">
+    <header class="oc-hd">
+      <button class="oc-num view-order" title="Ver pedido completo">${escapeHTML(orderNumber(o))}</button>
+      <span class="oc-date">${escapeHTML(date)}</span>
+      ${toShip && o.date ? `<span class="oc-age lvl${lvl}">${lvl === 2 ? '⚠ ' : ''}llegó ${ageText(o.date)}</span>` : ''}
+      ${statusChip(o.status)}
+    </header>
+    <div class="oc-body">
+      <div class="oc-who">
+        <b>${escapeHTML(o.customer?.name || o.shipping?.name || 'Invitado')}</b>
+        <span>${escapeHTML(where || o.customer?.email || '')}</span>
+        ${contactButtons(o, { compact: true })}
+      </div>
+      <div class="oc-items">${(o.items || []).map(i =>
+        `${Number(i.qty) || 1}× ${escapeHTML(i.name || i.id)} <small>· ${escapeHTML(i.size || 'ONE SIZE')}</small>`).join('<br>')}</div>
+      <div class="oc-total"><b>${money(o.total)}</b><span>${/^Anuncios/.test(src) ? '📣 ' : ''}${escapeHTML(src)}</span></div>
+    </div>
+    ${o.trackingNumber ? `<div class="oc-track">📦 ${escapeHTML(o.trackingCarrier || '')} ${escapeHTML(o.trackingNumber)}</div>` : ''}
+    <footer class="oc-ft">
+      <button class="oc-btn view-order">👁 Ver pedido</button>
+      <button class="oc-btn print-invoice">🧾 Factura</button>
+      ${next}
+      <button class="oc-del delete-order">Eliminar</button>
+    </footer>
+  </article>`;
 }

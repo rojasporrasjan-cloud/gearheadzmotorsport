@@ -4,7 +4,7 @@ import { isConfigured as cloudReady, uploadImage, uploadVideo } from './cloudina
 import {
   getProducts, saveProduct, deleteProduct,
   getEvents,   saveEvent,   deleteEvent,
-  getOrders,   saveOrder,   updateOrderStatus, deleteOrder,
+  getAllOrders, updateOrderStatus, deleteOrder,
   checkUserRole, getAdminUsers, saveAdminUser, deleteAdminUser,
   getSiteConfig, saveSiteConfig,
   DEFAULT_CONFIG,
@@ -18,7 +18,8 @@ const BADGES        = ['', 'NEW DROP', 'LIMITED'];
 
 // ── UTILS ─────────────────────────────────────────
 import { escapeHTML, cldOptimize } from './utils.js';
-import { orderDetailHtml, contactButtons, printInvoice, addressText } from './admin-orders.js';
+import { orderDetailHtml, orderCardHtml, printInvoice, addressText } from './admin-orders.js';
+import { salesSummaryHtml, bindDailyChart, downloadOrdersCsv, TO_SHIP } from './admin-sales.js';
 
 let currentSec  = 'dashboard';
 let saveFn      = null;
@@ -278,70 +279,49 @@ function mapsDirectUrl(address) {
 }
 
 // ════════════════════════════════════════════════
-// SECCIÓN: DASHBOARD
+// SECCIÓN: RESUMEN (ventas y pedidos)
 // ════════════════════════════════════════════════
-async function renderDashboard() {
-  setContent('<div class="a-loading">Cargando estadísticas…</div>');
-  const [products, events, ordersData] = await Promise.all([getProducts(), getEvents(), getOrders()]);
-  const openEvts  = events.filter(e => e.status === 'open').length;
+/** Yellow count on the "Pedidos" menu item: orders still waiting to ship. */
+function updateOrdersBadge(orders) {
+  const el = document.getElementById('nav-orders-count');
+  if (!el) return;
+  const n = orders.filter(o => TO_SHIP.has(o.status)).length;
+  el.textContent = n;
+  el.hidden = n === 0;
+}
 
-  const orders = ordersData.list || [];
-  const pendingOrders = orders.filter(o => o.status === 'Pending').length;
-  const totalSales = orders.reduce((sum, o) => sum + (o.total || 0), 0);
+async function renderDashboard() {
+  setContent('<div class="a-loading">Cargando ventas…</div>');
+  const [products, events, orders] = await Promise.all([getProducts(), getEvents(), getAllOrders()]);
+  updateOrdersBadge(orders);
 
   setContent(`
     <div class="a-page-hd">
       <div>
-        <div class="a-page-title">DASHBOARD</div>
-        <div class="a-page-sub">GearHeadz Motorsports — Panel de control</div>
+        <div class="a-page-title">RESUMEN</div>
+        <div class="a-page-sub">Ventas y pedidos de GearHeadz Motorsports</div>
       </div>
-      <a href="/" target="_blank" class="a-btn-secondary">VER SITIO →</a>
+      <a href="/" target="_blank" rel="noopener" class="a-btn-secondary">VER TIENDA →</a>
     </div>
-
-    <div class="a-stats">
-      <div class="a-stat">
-        <div class="a-stat-val">${products.length}</div>
-        <div class="a-stat-lbl">PRODUCTOS</div>
-      </div>
-      <div class="a-stat">
-        <div class="a-stat-val">${events.length}</div>
-        <div class="a-stat-lbl">EVENTOS</div>
-      </div>
-      <div class="a-stat">
-        <div class="a-stat-val" style="color:var(--green)">$${totalSales.toFixed(2)}</div>
-        <div class="a-stat-lbl">TOTAL VENTAS</div>
-      </div>
-      <div class="a-stat ${pendingOrders ? 'warn' : ''}">
-        <div class="a-stat-val">${pendingOrders}</div>
-        <div class="a-stat-lbl">PEDIDOS PENDIENTES</div>
-      </div>
-    </div>
-
-    <div class="a-divider"></div>
-
-    <div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:2rem">
-      <button class="a-btn-primary" id="db-new-product">+ NUEVO PRODUCTO</button>
-      <button class="a-btn-primary" id="db-new-event">+ NUEVO EVENTO</button>
-    </div>
-
-    <div class="a-cfg-card">
-      <div class="a-cfg-title">ESTADO DE SERVICIOS</div>
-      <div class="a-status-row">
-        <span>Firebase / Firestore</span>
-        <span class="a-badge ${fbReady ? 'ok' : 'danger'}">${fbReady ? '● CONECTADO' : '● SIN CONFIGURAR'}</span>
-      </div>
-      <div class="a-status-row">
-        <span>Cloudinary</span>
-        <span class="a-badge ${cloudReady ? 'ok' : 'danger'}">${cloudReady ? '● CONECTADO' : '● SIN CONFIGURAR'}</span>
-      </div>
-      ${!fbReady ? `
-      <p style="font-size:.72rem;color:var(--yellow);margin-top:1rem;line-height:1.6">
-        ⚠ Firebase no está configurado. Los cambios en el panel <strong>no se guardan</strong> en la nube.<br>
-        Edita <code style="background:var(--ink);padding:.1rem .35rem;border-radius:3px">js/firebase.js</code> con tus credenciales del proyecto.
-      </p>` : ''}
+    <div id="sv-root">${salesSummaryHtml(orders)}</div>
+    <div class="sv-foot">
+      <span>${products.length} productos · ${events.length} eventos</span>
+      <span class="a-badge ${fbReady ? 'ok' : 'danger'}">● Base de datos</span>
+      <span class="a-badge ${cloudReady ? 'ok' : 'danger'}">● Imágenes</span>
+      <button class="oc-btn" id="db-new-product">+ Producto</button>
+      <button class="oc-btn" id="db-new-event">+ Evento</button>
     </div>
   `);
 
+  const root = document.getElementById('sv-root');
+  bindDailyChart(root, orders);
+  root.addEventListener('click', e => {
+    const go = e.target.closest('[data-go]');
+    if (go) { ordersTab = go.dataset.tab || 'toship'; navigate('orders'); return; }
+    const row = e.target.closest('[data-order]');
+    const order = row && orders.find(o => o.id === row.dataset.order);
+    if (order) openOrderDrawer(order, renderDashboard);
+  });
   document.getElementById('db-new-product')?.addEventListener('click', () => {
     navigate('products');
     setTimeout(() => openProductForm(), 100);
@@ -1111,305 +1091,115 @@ async function renderPolicies() {
 }
 
 // ════════════════════════════════════════════════
-// SECCIÓN: PEDIDOS / VENTAS
+// SECCIÓN: PEDIDOS
 // ════════════════════════════════════════════════
 let allOrders = [];
-let ordersLastDoc = null;
+let ordersTab = null; // remembered while the panel is open
+
+const ORDER_TABS = [
+  ['toship', 'Por enviar', o => TO_SHIP.has(o.status)],
+  ['Shipped', 'Enviados', o => o.status === 'Shipped'],
+  ['Completed', 'Entregados', o => o.status === 'Completed'],
+  ['all', 'Todos', () => true],
+];
 
 async function renderOrders() {
   setContent('<div class="a-loading">Cargando pedidos…</div>');
-  const res = await getOrders();
-  allOrders = res.list || [];
-  ordersLastDoc = res.lastDoc || null;
+  allOrders = await getAllOrders();
+  if (!ordersTab) ordersTab = allOrders.some(o => TO_SHIP.has(o.status)) ? 'toship' : 'all';
 
   setContent(`
     <div class="a-page-hd">
       <div>
-        <div class="a-page-title">PEDIDOS / VENTAS</div>
-        <div class="a-page-sub" id="order-count-label">${allOrders.length} pedidos cargados — Filtro:
-          <select id="order-filter" style="background:var(--card2);border:1px solid var(--line);color:var(--snow);border-radius:4px;padding:.2rem .5rem;font-size:.75rem;margin-left:.4rem">
-            <option value="ALL">TODOS</option>
-            <option value="Confirmed">CONFIRMADOS</option>
-            <option value="Pending">PENDIENTES</option>
-            <option value="Shipped">ENVIADOS</option>
-            <option value="Completed">COMPLETADOS</option>
-          </select>
-          <input type="text" id="order-search" placeholder="Buscar por email o # de orden..." style="background:var(--card2);border:1px solid var(--line);color:var(--snow);border-radius:4px;padding:.2rem .5rem;font-size:.75rem;margin-left:.6rem;width:220px" />
-        </div>
+        <div class="a-page-title">PEDIDOS</div>
+        <div class="a-page-sub">Toca un pedido para ver todo: cliente, productos, dirección y factura</div>
       </div>
+      <button class="a-btn-secondary" id="orders-csv">⬇ Descargar Excel (CSV)</button>
     </div>
-
-    <div class="a-table-outer">
-      <div class="a-table-wrap">
-        <table class="a-table" id="order-table">
-          <thead>
-            <tr>
-              <th>PEDIDO #</th>
-              <th>FECHA</th>
-              <th>CLIENTE</th>
-              <th>PRODUCTOS</th>
-              <th>TOTAL</th>
-              <th>ORIGEN</th>
-              <th>ESTADO</th>
-              <th>DIRECCIÓN ENVÍO</th>
-              <th>ACCIONES</th>
-            </tr>
-          </thead>
-          <tbody id="order-tbody"></tbody>
-        </table>
-      </div>
+    <div class="oc-bar">
+      <div class="oc-tabs" id="oc-tabs" role="tablist"></div>
+      <input type="search" id="order-search" class="oc-search" placeholder="Buscar nombre, email o # de pedido" />
     </div>
-    <div id="order-load-more-wrap" style="text-align:center; padding: 1.5rem 0;"></div>
+    <div id="oc-list" class="oc-list"></div>
   `);
 
-  function renderRows(list) {
-    document.getElementById('order-tbody').innerHTML = list.length ? list.map(o => {
-      // ── Status badge with full lifecycle ──────────
-      const statusMap = {
-        'Confirmed': '<span class="a-badge ok">✓ CONFIRMADO</span>',
-        'Shipped':   '<span class="a-badge" style="background:rgba(59,130,246,.15);color:#60a5fa;border-color:#3b82f6">📦 ENVIADO</span>',
-        'Completed': '<span class="a-badge" style="background:rgba(34,197,94,.15);color:#4ade80;border-color:#22c55e">✔ COMPLETADO</span>',
-        'Pending':   '<span class="a-badge pending">⏳ PENDIENTE</span>',
-      };
-      const statusBadge = statusMap[o.status] || statusMap['Pending'];
-
-      // Tracking info
-      const trackingHtml = o.trackingNumber
-        ? `<div style="font-size:.68rem;color:var(--yellow);margin-top:.3rem">📦 ${escapeHTML(o.trackingCarrier || '')} ${escapeHTML(o.trackingNumber)}</div>`
-        : '';
-
-      const dateStr = o.date
-        ? new Date(o.date * 1000).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-        : '—';
-
-      // Build products list string
-      const itemsHtml = (o.items || []).map(item => `
-        <div class="a-order-item">
-          <span>${item.qty}x ${escapeHTML(item.name)} <span class="a-order-item-meta">(${escapeHTML(item.size) || 'ONE SIZE'})</span></span>
-          <span style="color:var(--muted)">$${(item.price * item.qty).toFixed(2)}</span>
-        </div>
-      `).join('');
-
-      // Build shipping address string
-      let addrHtml = '<span style="color:var(--muted);font-size:.75rem">Sin dirección</span>';
-      let copyAddrText = '';
-      if (o.shipping && o.shipping.address) {
-        const a = o.shipping.address;
-        const street = `${a.line1 || ''}${a.line2 ? ', ' + a.line2 : ''}`;
-        const cityState = `${a.city || ''}, ${a.state || ''} ${a.postal_code || ''}`;
-        const country = a.country || '';
-        
-        addrHtml = `
-          <div class="a-order-addr">
-            <div style="font-weight:500">${escapeHTML(o.shipping.name || '')}</div>
-            <div>${escapeHTML(street)}</div>
-            <div>${escapeHTML(cityState)}</div>
-            <div>${escapeHTML(country)}</div>
-            <button class="a-order-copy-btn" data-copy="${o.id}">📋 Copiar</button>
-            <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${street}, ${cityState}, ${country}`)}" target="_blank" rel="noopener noreferrer" style="font-size:.7rem;color:var(--yellow);margin-left:.5rem;text-decoration:underline">📍 Mapa</a>
-          </div>
-        `;
-        copyAddrText = `${o.shipping.name || ''}\n${street}\n${cityState}\n${country}`;
-      }
-
-      // ── Where the sale came from (saved at checkout since Dec 2026) ──
-      const src = o.source;
-      const isAd = !!src && /^Anuncio/.test(src.label || '');
-      const metaNote = o.metaCapi === 'sent'
-        ? '<div style="font-size:.65rem;color:var(--green);margin-top:.25rem">✓ Meta registró la venta</div>'
-        : '';
-      const sourceHtml = src
-        ? `<div style="font-size:.75rem;max-width:170px;${isAd ? 'color:var(--yellow);font-weight:500' : ''}">${isAd ? '📣 ' : ''}${escapeHTML(src.label || '')}</div>${metaNote}`
-        : '<span style="color:var(--muted);font-size:.72rem">Sin dato (pedido anterior)</span>';
-
-      // ── Action buttons based on current status ────
-      let actionsHtml = '';
-      const viewBtns = `
-          <button class="a-btn-edit view-order" style="border-color:var(--snow)">👁 Ver pedido</button>
-          <button class="a-btn-edit print-invoice">🧾 Factura</button>`;
-      if (o.status === 'Confirmed' || o.status === 'Pending') {
-        actionsHtml = `${viewBtns}
-          <button class="a-btn-edit mark-shipped" style="border-color:var(--yellow);color:var(--yellow)">📦 Marcar Enviado</button>
-          <button class="a-btn-del delete-order">Eliminar</button>`;
-      } else if (o.status === 'Shipped') {
-        actionsHtml = `${viewBtns}
-          <button class="a-btn-edit mark-completed" style="border-color:var(--green);color:var(--green)">✔ Completar</button>
-          <button class="a-btn-del delete-order">Eliminar</button>`;
-      } else {
-        actionsHtml = `${viewBtns}
-          <button class="a-btn-edit reopen-order" style="border-color:#666;color:var(--muted)">↩ Reabrir</button>
-          <button class="a-btn-del delete-order">Eliminar</button>`;
-      }
-
-      return `
-        <tr data-order-id="${o.id}">
-          <td style="font-family:'JetBrains Mono', monospace;font-size:.8rem;font-weight:500">
-            <button class="view-order ao-num-link" title="Ver pedido completo">${escapeHTML(o.orderNum || o.id.slice(-8).toUpperCase())}</button>
-          </td>
-          <td style="font-size:.78rem;white-space:nowrap">${dateStr}</td>
-          <td>
-            <div class="a-order-customer">${escapeHTML(o.customer?.name || 'Invitado')}</div>
-            <div class="a-order-email">${escapeHTML(o.customer?.email || '')}</div>
-            <div class="a-order-phone">${escapeHTML(o.customer?.phone || '')}</div>
-            ${contactButtons(o, { compact: true })}
-          </td>
-          <td>
-            <div class="a-order-items" style="min-width:180px">${itemsHtml}</div>
-          </td>
-          <td style="font-weight:600">$${(o.total || 0).toFixed(2)}</td>
-          <td>${sourceHtml}</td>
-          <td>${statusBadge}${trackingHtml}</td>
-          <td>${addrHtml}</td>
-          <td>
-            <div class="a-actions">${actionsHtml}</div>
-            <textarea id="copy-text-${o.id}" style="position:absolute;left:-9999px;opacity:0">${escapeHTML(copyAddrText)}</textarea>
-          </td>
-        </tr>`;
-    }).join('') : `
-      <tr><td colspan="9">
-        <div class="a-empty"><div class="a-empty-ico">🛍</div><div>Sin pedidos registrados</div></div>
-      </td></tr>`;
-  }
-
-  renderRows(allOrders);
-  updateLoadMoreBtn();
-
-  // Filter handler
-  document.getElementById('order-filter').addEventListener('change', runFilter);
-  document.getElementById('order-search').addEventListener('input', runFilter);
+  const list = document.getElementById('oc-list');
 
   function runFilter() {
-    const f = document.getElementById('order-filter').value;
+    updateOrdersBadge(allOrders);
+    document.getElementById('oc-tabs').innerHTML = ORDER_TABS.map(([key, label, test]) => {
+      const n = allOrders.filter(test).length;
+      return `<button class="oc-tab${key === ordersTab ? ' active' : ''}${key === 'toship' && n ? ' todo' : ''}" role="tab"
+        aria-selected="${key === ordersTab}" data-tab="${key}">${label} <b>${n}</b></button>`;
+    }).join('');
+
+    const [, , test] = ORDER_TABS.find(t => t[0] === ordersTab) || ORDER_TABS[3];
     const q = document.getElementById('order-search').value.trim().toLowerCase();
-
-    let filtered = allOrders;
-
-    if (f !== 'ALL') {
-      filtered = filtered.filter(o => o.status === f);
-    }
-
+    let shown = allOrders.filter(test);
     if (q) {
-      filtered = filtered.filter(o => {
-        const orderNum = (o.orderNum || '').toLowerCase();
-        const id = (o.id || '').toLowerCase();
-        const email = (o.customer?.email || '').toLowerCase();
-        const name = (o.customer?.name || '').toLowerCase();
-        const shippingName = (o.shipping?.name || '').toLowerCase();
-        return orderNum.includes(q) || id.includes(q) || email.includes(q) || name.includes(q) || shippingName.includes(q);
-      });
+      shown = shown.filter(o => [o.orderNum, o.id, o.customer?.email, o.customer?.name, o.shipping?.name, o.customer?.phone]
+        .some(v => String(v || '').toLowerCase().includes(q)));
     }
+    // Waiting orders: oldest first, so the most urgent is on top.
+    if (ordersTab === 'toship') shown = [...shown].sort((a, b) => (a.date || 0) - (b.date || 0));
 
-    renderRows(filtered);
-    
-    // Update count label
-    const labelEl = document.getElementById('order-count-label');
-    if (labelEl) {
-      labelEl.innerHTML = `${allOrders.length} pedidos cargados (Mostrando ${filtered.length}) — Filtro:
-          <select id="order-filter" style="background:var(--card2);border:1px solid var(--line);color:var(--snow);border-radius:4px;padding:.2rem .5rem;font-size:.75rem;margin-left:.4rem">
-            <option value="ALL" ${f === 'ALL' ? 'selected' : ''}>TODOS</option>
-            <option value="Confirmed" ${f === 'Confirmed' ? 'selected' : ''}>CONFIRMADOS</option>
-            <option value="Pending" ${f === 'Pending' ? 'selected' : ''}>PENDIENTES</option>
-            <option value="Shipped" ${f === 'Shipped' ? 'selected' : ''}>ENVIADOS</option>
-            <option value="Completed" ${f === 'Completed' ? 'selected' : ''}>COMPLETADOS</option>
-          </select>
-          <input type="text" id="order-search" value="${q}" placeholder="Buscar por email o # de orden..." style="background:var(--card2);border:1px solid var(--line);color:var(--snow);border-radius:4px;padding:.2rem .5rem;font-size:.75rem;margin-left:.6rem;width:220px" />`;
-      document.getElementById('order-filter').addEventListener('change', runFilter);
-      document.getElementById('order-search').addEventListener('input', runFilter);
-    }
+    list.innerHTML = shown.length ? shown.map(orderCardHtml).join('') : `<div class="oc-empty">${
+      q ? 'Ningún pedido coincide con la búsqueda.'
+        : ordersTab === 'toship' ? '✓ Todo enviado. No hay pedidos esperando.'
+        : 'Todavía no hay pedidos aquí.'}</div>`;
   }
 
-  function updateLoadMoreBtn() {
-    const wrap = document.getElementById('order-load-more-wrap');
-    if (!wrap) return;
-    if (ordersLastDoc) {
-      wrap.innerHTML = '<button id="btn-load-more-orders" class="a-btn" style="padding:0.6rem 1.2rem;">Cargar más pedidos</button>';
-      document.getElementById('btn-load-more-orders').addEventListener('click', async (e) => {
-        e.target.disabled = true;
-        e.target.textContent = 'Cargando...';
-        try {
-          const nextRes = await getOrders(ordersLastDoc, 50);
-          if (nextRes.list && nextRes.list.length > 0) {
-            allOrders = [...allOrders, ...nextRes.list];
-            ordersLastDoc = nextRes.lastDoc;
-            runFilter();
-            updateLoadMoreBtn();
-          } else {
-            ordersLastDoc = null;
-            updateLoadMoreBtn();
-          }
-        } catch (err) {
-          e.target.disabled = false;
-          e.target.textContent = 'Error. Reintentar';
-          console.error(err);
-        }
-      });
-    } else {
-      wrap.innerHTML = '<div style="color:var(--muted); font-size:0.8rem;">No hay más pedidos para cargar.</div>';
-    }
-  }
+  runFilter();
+  document.getElementById('order-search').addEventListener('input', runFilter);
+  document.getElementById('oc-tabs').addEventListener('click', e => {
+    const t = e.target.closest('[data-tab]');
+    if (t) { ordersTab = t.dataset.tab; runFilter(); }
+  });
+  document.getElementById('orders-csv').addEventListener('click', () => {
+    if (!allOrders.length) return toast('No hay pedidos para descargar', 'inf');
+    downloadOrdersCsv(allOrders);
+  });
 
-  // Event delegation for table body
-  document.getElementById('order-tbody').addEventListener('click', async e => {
-    const tr = e.target.closest('tr');
-    if (!tr) return;
-    const orderId = tr.dataset.orderId;
-    const order = allOrders.find(x => x.id === orderId);
+  list.addEventListener('click', async e => {
+    const card = e.target.closest('[data-order-id]');
+    const order = card && allOrders.find(x => x.id === card.dataset.orderId);
+    if (!order) return;
+    const orderId = order.id;
+    const btn = sel => e.target.closest(sel);
 
-    // ── Full order view (customer, items, totals, contact, invoice) ──
-    if (e.target.closest('.view-order')) {
-      openOrderDrawer(order, runFilter);
-    }
-
-    // ── Printable invoice ──
-    if (e.target.closest('.print-invoice')) {
+    if (btn('.view-order')) return openOrderDrawer(order, runFilter);
+    if (btn('.print-invoice')) {
       try { printInvoice(order); } catch (err) { toast(err.message, 'err'); }
+      return;
     }
+    if (btn('.mark-shipped')) return openShipDrawer(order, runFilter);
 
-    // ── Mark as Shipped (opens drawer for tracking) ──
-    if (e.target.classList.contains('mark-shipped')) {
-      openShipDrawer(order, runFilter);
-    }
-
-    // ── Mark as Completed ──
-    if (e.target.classList.contains('mark-completed')) {
+    if (btn('.mark-completed')) {
       try {
         await updateOrderStatus(orderId, 'Completed', { completedAt: Date.now() });
         order.status = 'Completed';
-        toast('✔ Order completed ✓');
+        toast('✔ Pedido marcado como entregado');
         runFilter();
       } catch (err) { toast(err.message, 'err'); }
+      return;
     }
-
-    // ── Reopen order ──
-    if (e.target.classList.contains('reopen-order')) {
+    if (btn('.reopen-order')) {
       try {
         await updateOrderStatus(orderId, 'Confirmed');
         order.status = 'Confirmed';
-        toast('Order reopened');
+        toast('Pedido reabierto: vuelve a "Por enviar"');
         runFilter();
       } catch (err) { toast(err.message, 'err'); }
+      return;
     }
-
-    // Delete order
-    if (e.target.classList.contains('delete-order')) {
-      if (!confirm('Delete this order? This action cannot be undone.')) return;
+    if (btn('.delete-order')) {
+      if (!confirm(`¿Eliminar el pedido ${order.orderNum || ''}? No se puede deshacer.`)) return;
       try {
         await deleteOrder(orderId);
-        toast('Order deleted');
         allOrders = allOrders.filter(x => x.id !== orderId);
+        toast('Pedido eliminado');
         runFilter();
       } catch (err) { toast(err.message, 'err'); }
-    }
-
-    // Copy shipping address
-    if (e.target.classList.contains('a-order-copy-btn')) {
-      const txtArea = document.getElementById(`copy-text-${orderId}`);
-      if (txtArea) {
-        txtArea.select();
-        txtArea.setSelectionRange(0, 99999);
-        navigator.clipboard.writeText(txtArea.value);
-        toast('Address copied to clipboard');
-      }
     }
   });
 }

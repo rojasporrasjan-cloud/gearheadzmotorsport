@@ -102,6 +102,14 @@ export async function getOrders(lastDoc = null, limitCount = 50) {
   }
 }
 
+/** Every order, newest first (the summary needs all of them; the shop has few). */
+export async function getAllOrders(max = 1000) {
+  const fb = await getFirebase();
+  if (!fb) return [];
+  const snap = await fb.getDocs(fb.query(fb.collection(fb.db, 'orders'), fb.orderBy('date', 'desc'), fb.limit(max)));
+  return snap.docs.map(d => ({ ...d.data(), id: d.id }));
+}
+
 export async function saveOrder(order) {
   const fb = await getFirebase();
   if (!fb) throw new Error('Firebase no configurado');
