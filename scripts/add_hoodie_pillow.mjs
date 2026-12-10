@@ -15,12 +15,12 @@ import { getFirestore } from 'firebase-admin/firestore';
 const PRODUCTS = [
   {
     id: 'p-hoodie-turbo',
-    name: 'GEARHEADZ TURBO HOODIE (BLACK)',
+    name: 'TURBO DRIP HOODIE (BLACK)',
     price: 45,                    // Elsa, Dec 8. 2XL and up get the store-wide +$2 at checkout
     cat: 'APPAREL',
     sizes: ['YOUTH S', 'YOUTH M', 'YOUTH L', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL'],
     badge: 'NEW DROP',
-    desc: 'Black hoodie with the GearHeadz turbo graffiti design. Sizes from youth to 4XL.',
+    desc: 'The Turbo Drip hoodie in black, with the GearHeadz turbo graffiti design. Sizes from youth to 4XL.',
     img: 'https://res.cloudinary.com/db4ld8cy2/image/upload/v1796713827/gearheadz/products/mjv1grz00mf7vca8impw.jpg',
   },
   {
