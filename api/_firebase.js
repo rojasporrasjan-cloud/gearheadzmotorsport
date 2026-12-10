@@ -6,7 +6,9 @@
 
 import { initializeApp, getApps, getApp, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-import { getAuth } from 'firebase-admin/auth';
+
+// Public web key of the Firebase project (same one the site ships in js/firebase.js).
+const WEB_API_KEY = process.env.FIREBASE_WEB_API_KEY || 'AIzaSyBwsrIUrvubEUTnCkZyInPYlh77DmbHBUc';
 
 let _db = null;
 let _initError = null;
@@ -70,8 +72,17 @@ export async function verifyAdmin(req) {
   const m = String(req.headers?.authorization || '').match(/^Bearer (.+)$/);
   if (!m) return null;
   try {
-    const decoded = await getAuth(getApp()).verifyIdToken(m[1]);
-    const email = String(decoded.email || '').toLowerCase();
+    // Google checks the ID token and returns its account. We don't use
+    // firebase-admin/auth: it fails to load on Vercel (ERR_REQUIRE_ESM) and
+    // takes every function that imports this file down with it.
+    const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${WEB_API_KEY}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken: m[1] }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!r.ok) return null;
+    const email = String((await r.json()).users?.[0]?.email || '').toLowerCase();
     if (!email) return null;
     const user = await db.collection('users').doc(email).get();
     return user.exists && user.data().active === true ? email : null;
