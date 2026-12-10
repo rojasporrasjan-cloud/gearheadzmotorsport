@@ -6,7 +6,12 @@
 
 export const PIXEL_ID = '1555045764351111';
 
-const enabled = Boolean(PIXEL_ID) && typeof window !== 'undefined';
+// Only the live store reports to Meta, so previews and local testing
+// don't pollute the ad metrics.
+const LIVE_HOSTS = ['gearheadzmotorsports.com', 'www.gearheadzmotorsports.com'];
+
+const enabled = Boolean(PIXEL_ID) && typeof window !== 'undefined'
+  && LIVE_HOSTS.includes(window.location.hostname);
 
 if (enabled && !window.fbq) {
   // Standard Meta base code, unrolled.

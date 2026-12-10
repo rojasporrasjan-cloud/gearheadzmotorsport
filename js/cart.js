@@ -3,6 +3,7 @@ import { escapeHTML, cldOptimize } from './utils.js';
 import { priceFor, sizeSurcharge } from './pricing.js';
 import { PROMO, promoDiscount } from './promo.js';
 import { track, cartContents } from './pixel.js';
+import { getAttribution } from './attribution.js';
 
 export const cart = {
   items: [],
@@ -164,7 +165,7 @@ export async function startCheckout() {
     const res = await fetch('/api/checkout', {
       method:  'POST',
       headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify({ items: cart.items }),
+      body:    JSON.stringify({ items: cart.items, attribution: getAttribution() }),
     });
 
     const data = await res.json();

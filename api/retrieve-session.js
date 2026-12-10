@@ -4,6 +4,7 @@
 
 import Stripe from 'stripe';
 import { unpackItems, sessionTotals } from './_order-items.js';
+import { unpackSource } from './_attribution.js';
 
 export default async function(req, res) {
   // CORS headers (needed for local dev)
@@ -36,7 +37,7 @@ export default async function(req, res) {
     // ── Fallback: Save order if paid (e.g. local dev missed webhook) ──
     if (session.payment_status === 'paid') {
       try {
-        const { getDb } = await import('./_firebase.js');
+        const { getDb, claimOnce, release } = await import('./_firebase.js');
         const db = getDb();
         if (db) {
           const orderId = 'GHZ-' + session.id.slice(-8).toUpperCase();
@@ -64,20 +65,29 @@ export default async function(req, res) {
             shipping,
             ...sessionTotals(session),
             paymentStatus: session.payment_status,
-            status: 'Confirmed',
             items,
+            source: unpackSource(session.metadata),
             date: Math.floor(session.created),
           };
 
-          // Idempotent write, merge: true
-          await db.collection('orders').doc(session.id).set(orderData, { merge: true });
+          // The webhook usually saved it already: keep its status (e.g. "Shipped")
+          // and don't email the customer again when this page is reloaded.
+          const ref = db.collection('orders').doc(session.id);
+          const prev = (await ref.get()).data() || {};
+          if (!prev.status) orderData.status = 'Confirmed';
 
-          // ── SEND CONFIRMATION EMAIL (Fallback) ──
-          try {
-            const { sendConfirmationEmail } = await import('./_emails.js');
-            await sendConfirmationEmail(orderData);
-          } catch (err) {
-            console.error('[Retrieve Fallback] Failed to send confirmation email:', err);
+          // Idempotent write, merge: true
+          await ref.set(orderData, { merge: true });
+
+          // ── SEND CONFIRMATION EMAIL (Fallback, once) ──
+          if (await claimOnce(db, ref, 'emailCustomerSent')) {
+            try {
+              const { sendConfirmationEmail } = await import('./_emails.js');
+              await sendConfirmationEmail(orderData);
+            } catch (err) {
+              console.error('[Retrieve Fallback] Failed to send confirmation email:', err);
+              await release(ref, 'emailCustomerSent');
+            }
           }
         }
       } catch (err) {

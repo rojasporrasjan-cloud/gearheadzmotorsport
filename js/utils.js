@@ -1,5 +1,8 @@
 // ── SHARED UTILITIES ──────────────────────────────
 
+// Every page loads utils, so this records which ad (if any) brought the visitor.
+import './attribution.js';
+
 export function escapeHTML(str) {
   if (!str) return '';
   return String(str)

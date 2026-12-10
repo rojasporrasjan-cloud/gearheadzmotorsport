@@ -6,8 +6,10 @@
 // 4. Status: "Confirmed" (payment verified by Stripe)
 
 import Stripe from 'stripe';
-import { getDb } from './_firebase.js';
+import { getDb, claimOnce, release } from './_firebase.js';
 import { unpackItems, sessionTotals } from './_order-items.js';
+import { unpackSource } from './_attribution.js';
+import { sendPurchase } from './_meta.js';
 
 const getRawBody = async (req) => {
   const chunks = [];
@@ -85,6 +87,7 @@ export default async function(req, res) {
           };
         }
 
+        const totals = sessionTotals(session);
         const orderData = {
           id: session.id,
           orderNum: orderId,
@@ -94,26 +97,41 @@ export default async function(req, res) {
             phone: session.customer_details?.phone || '',
           },
           shipping,
-          ...sessionTotals(session),
+          ...totals,
           paymentStatus: session.payment_status,
-          // Auto-confirmed because Stripe verified the payment
-          status: 'Confirmed',
           items,
+          source: unpackSource(session.metadata),
           date: Math.floor(event.created),
         };
 
-        // Idempotent write using session.id as document key
-        await db.collection('orders').doc(session.id).set(orderData, { merge: true });
-        console.log(`[Webhook] ✓ Order ${orderId} saved. Shipping: ${shipping ? 'YES' : 'NONE'}`);
+        // Stripe retries webhooks, and /api/retrieve-session may have saved the
+        // order first, so each side effect below runs once (flags on the order).
+        const ref = db.collection('orders').doc(session.id);
+        const prev = (await ref.get()).data() || {};
+        // Auto-confirmed because Stripe verified the payment; never undo "Shipped".
+        if (!prev.status) orderData.status = 'Confirmed';
 
-        // ── SEND CONFIRMATION EMAIL ──
-        try {
-          const { sendConfirmationEmail, sendMerchantNotificationEmail } = await import('./_emails.js');
-          await sendConfirmationEmail(orderData);
-          await sendMerchantNotificationEmail(orderData);
-        } catch (err) {
-          console.error('[Webhook] Failed to send confirmation email:', err);
+        // Idempotent write using session.id as document key
+        await ref.set(orderData, { merge: true });
+        console.log(`[Webhook] ✓ Order ${orderId} saved. Shipping: ${shipping ? 'YES' : 'NONE'}. Source: ${orderData.source.label}`);
+
+        // ── SEND CONFIRMATION EMAILS (once each) ──
+        const { sendConfirmationEmail, sendMerchantNotificationEmail } = await import('./_emails.js');
+        for (const [field, send] of [['emailCustomerSent', sendConfirmationEmail], ['emailMerchantSent', sendMerchantNotificationEmail]]) {
+          if (!(await claimOnce(db, ref, field))) continue;
+          try { await send(orderData); }
+          catch (err) { console.error(`[Webhook] ${field} failed:`, err); await release(ref, field); }
         }
+
+        // ── TELL META ABOUT THE SALE (server-side, survives a closed tab) ──
+        const flags = {};
+        if (prev.metaCapi !== 'sent') {
+          const siteUrl = process.env.SITE_URL || 'https://www.gearheadzmotorsports.com';
+          flags.metaCapi = await sendPurchase({ session, items, totals, siteUrl });
+          console.log(`[Webhook] Meta Purchase: ${flags.metaCapi}`);
+        }
+
+        if (Object.keys(flags).length) await ref.set(flags, { merge: true });
 
       } catch (err) {
         console.error('[Webhook] Error:', err);

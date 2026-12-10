@@ -11,6 +11,7 @@ import { getDb } from './_firebase.js';
 import { sizeSurcharge } from './_pricing.js';
 import { HOLIDAY, holidayActive, ensureHolidayCoupon } from './_promo.js';
 import { packItems } from './_order-items.js';
+import { packAttribution } from './_attribution.js';
 
 const normSize = s => String(s ?? '').toUpperCase().replace(/[\s-]/g, '');
 
@@ -193,7 +194,8 @@ export default async function(req, res) {
       ],
       billing_address_collection: 'auto',
       // Metadata uses SERVER-VALIDATED items (not client data)
-      metadata: packItems(validatedItems),
+      // plus where the shopper came from (reporting only, never pricing)
+      metadata: { ...packItems(validatedItems), ...packAttribution(req.body.attribution, req) },
     };
 
     // Cannot combine allow_promotion_codes with discounts — use one or the other

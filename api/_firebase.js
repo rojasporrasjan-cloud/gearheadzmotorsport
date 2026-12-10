@@ -39,3 +39,21 @@ function ensureInit() {
 export function getDb() {
   return ensureInit();
 }
+
+/**
+ * Claims a one-time job on an order (e.g. "emailCustomerSent") so the webhook
+ * and /api/retrieve-session can't both do it when they run at the same moment.
+ * Returns true if this caller should do the job. Call release() if it failed.
+ */
+export async function claimOnce(db, ref, field) {
+  return db.runTransaction(async tx => {
+    const data = (await tx.get(ref)).data() || {};
+    if (data[field]) return false;
+    tx.set(ref, { [field]: true }, { merge: true });
+    return true;
+  });
+}
+
+export async function release(ref, field) {
+  await ref.set({ [field]: false }, { merge: true });
+}

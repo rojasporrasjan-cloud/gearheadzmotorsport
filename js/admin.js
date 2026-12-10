@@ -1148,6 +1148,7 @@ async function renderOrders() {
               <th>CLIENTE</th>
               <th>PRODUCTOS</th>
               <th>TOTAL</th>
+              <th>ORIGEN</th>
               <th>ESTADO</th>
               <th>DIRECCIÓN ENVÍO</th>
               <th>ACCIONES</th>
@@ -1210,6 +1211,16 @@ async function renderOrders() {
         copyAddrText = `${o.shipping.name || ''}\n${street}\n${cityState}\n${country}`;
       }
 
+      // ── Where the sale came from (saved at checkout since Dec 2026) ──
+      const src = o.source;
+      const isAd = !!src && /^Anuncio/.test(src.label || '');
+      const metaNote = o.metaCapi === 'sent'
+        ? '<div style="font-size:.65rem;color:var(--green);margin-top:.25rem">✓ Meta registró la venta</div>'
+        : '';
+      const sourceHtml = src
+        ? `<div style="font-size:.75rem;max-width:170px;${isAd ? 'color:var(--yellow);font-weight:500' : ''}">${isAd ? '📣 ' : ''}${escapeHTML(src.label || '')}</div>${metaNote}`
+        : '<span style="color:var(--muted);font-size:.72rem">Sin dato (pedido anterior)</span>';
+
       // ── Action buttons based on current status ────
       let actionsHtml = '';
       if (o.status === 'Confirmed' || o.status === 'Pending') {
@@ -1239,6 +1250,7 @@ async function renderOrders() {
             <div class="a-order-items" style="min-width:180px">${itemsHtml}</div>
           </td>
           <td style="font-weight:600">$${(o.total || 0).toFixed(2)}</td>
+          <td>${sourceHtml}</td>
           <td>${statusBadge}${trackingHtml}</td>
           <td>${addrHtml}</td>
           <td>
@@ -1247,7 +1259,7 @@ async function renderOrders() {
           </td>
         </tr>`;
     }).join('') : `
-      <tr><td colspan="8">
+      <tr><td colspan="9">
         <div class="a-empty"><div class="a-empty-ico">🛍</div><div>Sin pedidos registrados</div></div>
       </td></tr>`;
   }
