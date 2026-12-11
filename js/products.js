@@ -1,5 +1,5 @@
 // ── PRODUCTS DATA ─────────────────────────────────
-import { escapeHTML, cldOptimize } from './utils.js';
+import { escapeHTML, cldOptimize, WHATSAPP_NUMBER } from './utils.js';
 import { PLUS_SIZE_SURCHARGE, hasPlusSizes, isPlusSize, priceFor } from './pricing.js';
 import { track } from './pixel.js';
 import { PROMO } from './promo.js';
@@ -448,6 +448,13 @@ function ensureModal() {
       <div class="pmodal-sizes" id="pmodal-sizes"></div>
       <div class="pmodal-stock" id="pmodal-stock"></div>
       <button class="btn-red pmodal-add" id="pmodal-add">ADD TO BAG</button>
+      <ul class="pmodal-trust" aria-label="Why shop with us">
+        <li><span aria-hidden="true">🔒</span>Secure checkout by Stripe · Apple Pay · Google Pay · cards</li>
+        <li><span aria-hidden="true">🚚</span>$9.99 flat shipping · tri-state orders usually arrive in 3–4 days</li>
+        <li><span aria-hidden="true">🖨️</span>Printed to order by Chris &amp; Elsa in Manville, NJ</li>
+        <li><span aria-hidden="true">🔁</span>Size exchanges within 14 days · <a href="/shipping-returns">Policy</a></li>
+        <li><span aria-hidden="true">💬</span>Questions? <a href="https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Hi GearHeadz! I have a question about a shirt 🏁')}" target="_blank" rel="noopener">WhatsApp us</a></li>
+      </ul>
       <div id="pmodal-suggestions-wrap" style="margin-top: 3rem; padding-top: 2rem; border-top: 1px solid rgba(255,255,255,0.1); display: none;">
         <div style="font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; letter-spacing: 0.1em; margin-bottom: 1rem;">YOU MIGHT ALSO LIKE</div>
         <div id="pmodal-suggestions" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;"></div>

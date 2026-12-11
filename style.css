@@ -3631,3 +3631,20 @@ input, .nl-input {
   color: #c4c4c8;
   margin: 0 0 1.25rem;
 }
+
+/* ── TRUST: product modal + cart ───────────────────── */
+.pmodal-trust { list-style: none; margin: 1rem 0 0; padding: .85rem 1rem; border: 1px solid rgba(255,255,255,.08);
+  background: rgba(255,255,255,.03); display: flex; flex-direction: column; gap: .5rem; }
+.pmodal-trust li { display: flex; gap: .6rem; align-items: flex-start; font-family: 'Inter', sans-serif;
+  font-size: .78rem; line-height: 1.4; color: #c9c9c9; }
+.pmodal-trust li span { flex: none; width: 1.2rem; text-align: center; }
+.pmodal-trust a { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+.cart-grand-row { margin: -0.9rem 0 1.25rem; padding-top: .7rem; border-top: 1px solid rgba(255,255,255,.1); }
+.cart-grand-row .cart-total-lbl, .cart-grand-row .cart-total-val { font-size: 1.05rem; color: #fff; font-weight: 700; }
+.cart-trust { margin: .8rem 0 0; font-family: 'Inter', sans-serif; font-size: .72rem; line-height: 1.6; color: #9a9a9a; text-align: center; }
+.apparel-note.after-grid { margin: 2rem 0 0; }
+
+/* On phones the toast sat on top of the cart's checkout button */
+@media (max-width: 768px) {
+  #toast-wrap { bottom: auto; top: calc(.75rem + env(safe-area-inset-top, 0px)); }
+}

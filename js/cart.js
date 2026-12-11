@@ -5,6 +5,9 @@ import { PROMO, promoDiscount } from './promo.js';
 import { track, cartContents } from './pixel.js';
 import { getAttribution } from './attribution.js';
 
+// Flat shipping per order. Mirror of shipping_options in api/checkout.js (999 cents).
+const SHIPPING_FLAT = 9.99;
+
 export const cart = {
   items: [],
 
@@ -88,6 +91,25 @@ export const cart = {
       const off = promoDiscount(this.total());
       promoRow.style.display = off > 0 ? 'flex' : 'none';
       document.getElementById('cart-promo-amt').textContent = `−$${off.toFixed(2)}`;
+    }
+
+    // Total up front: what Stripe will charge (subtotal − holiday discount + flat shipping).
+    // A surprise shipping cost on the last step is the top reason people abandon a cart.
+    let grandRow = document.getElementById('cart-grand-row');
+    const shipRow = document.getElementById('cart-ship')?.closest('.cart-total-row');
+    if (!grandRow && shipRow) {
+      grandRow = document.createElement('div');
+      grandRow.id = 'cart-grand-row';
+      grandRow.className = 'cart-total-row cart-grand-row';
+      grandRow.innerHTML = '<span class="cart-total-lbl">TOTAL</span><span class="cart-total-val" id="cart-grand"></span>';
+      shipRow.after(grandRow);
+      shipRow.parentElement.querySelector('.btn-red')?.insertAdjacentHTML('afterend',
+        '<p class="cart-trust">🔒 Secure checkout by Stripe · Apple Pay · Google Pay · cards<br>🚚 Tri-state orders usually arrive in 3–4 days</p>');
+    }
+    if (grandRow) {
+      const sub = this.total();
+      grandRow.style.display = this.items.length ? 'flex' : 'none';
+      document.getElementById('cart-grand').textContent = `$${(sub - promoDiscount(sub) + SHIPPING_FLAT).toFixed(2)}`;
     }
 
     if (!body)  return;
