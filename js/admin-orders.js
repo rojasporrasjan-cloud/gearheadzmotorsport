@@ -1,7 +1,7 @@
 // ── ADMIN: ORDER DETAIL, CONTACT & INVOICE ────────
 // Everything Elsa and Chris need to handle one order: who bought, what, where
 // it ships, how to reach the customer, and a printable invoice.
-import { escapeHTML } from './utils.js';
+import { escapeHTML, cldOptimize } from './utils.js';
 // Circular with admin-sales.js on purpose: both only call each other at render time.
 import { ageText, ageLevel, statusChip, money, sourceGroup, TO_SHIP } from './admin-sales.js';
 
@@ -11,6 +11,85 @@ const STORE = {
   email: '2gearheadzmotorsports@gmail.com',
   whatsapp: '+1 (908) 884-6483',
 };
+
+// ── CONTEXT: catalog + all orders ─────────────────
+// Lets an order show each product's photos and the customer's past orders.
+// admin.js fills it whenever it loads products/orders.
+const CTX = { byId: new Map(), byName: new Map(), orders: [] };
+const normName = s => String(s || '').toUpperCase().replace(/\s+/g, ' ').trim();
+
+export function setOrderContext({ products, orders } = {}) {
+  if (products) {
+    CTX.byId = new Map(products.map(p => [p.id, p]));
+    CTX.byName = new Map(products.map(p => [normName(p.name), p]));
+  }
+  if (orders) CTX.orders = orders;
+}
+
+/** Catalog product for an order line: by id, else by name (older orders). */
+function productFor(item) {
+  return CTX.byId.get(item.id) || CTX.byName.get(normName(item.name)) || null;
+}
+
+/** Absolute image URL (the invoice opens in a blank window). */
+function absUrl(u) {
+  if (!u) return '';
+  return /^https?:/.test(u) ? u : location.origin + (u.startsWith('/') ? '' : '/') + u;
+}
+
+function thumb(url, w, cls = '') {
+  return url
+    ? `<img class="${cls}" src="${escapeHTML(cldOptimize(url, { w }))}" alt="" loading="lazy" decoding="async" />`
+    : `<span class="${cls} ph" aria-hidden="true">👕</span>`;
+}
+
+const fmtWhen = ms => new Date(ms).toLocaleString('es-ES', {
+  timeZone: 'America/New_York', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+});
+
+function customerHistory(o) {
+  const key = String(o.customer?.email || '').toLowerCase();
+  if (!key || !CTX.orders.length) return '';
+  const mine = CTX.orders.filter(x => String(x.customer?.email || '').toLowerCase() === key);
+  if (mine.length <= 1) return '<div class="ao-badge new">🆕 Primera compra</div>';
+  const spent = mine.reduce((s, x) => s + (Number(x.total) || 0), 0);
+  return `<div class="ao-badge vip">⭐ Cliente que repite · ${mine.length} pedidos · ${money(spent)} en total</div>`;
+}
+
+function itemsHtml(items) {
+  return items.map(i => {
+    const p = productFor(i);
+    const qty = Number(i.qty) || 1;
+    const pics = [p?.img, p?.img2].filter(Boolean);
+    const photos = pics.length
+      ? pics.map((u, n) => `<a class="ao-ph" href="${escapeHTML(cldOptimize(u, { w: 1200 }))}" target="_blank" rel="noopener noreferrer" title="${n ? 'Ver atrás en grande' : 'Ver foto en grande'}">${thumb(u, 240)}${pics.length > 1 ? `<em>${n ? 'ATRÁS' : 'FRENTE'}</em>` : ''}</a>`).join('')
+      : `<span class="ao-ph">${thumb('', 0)}</span>`;
+    return `<div class="ao-item">
+      <div class="ao-phs">${photos}</div>
+      <div class="ao-it-info">
+        <div class="ao-it-name">${escapeHTML(i.name || p?.name || i.id || 'Producto')}</div>
+        <div class="ao-it-tags">
+          <span class="ao-size big">TALLA ${escapeHTML(i.size || 'ONE SIZE')}</span>
+          <span class="ao-qty${qty > 1 ? ' many' : ''}">× ${qty}</span>
+        </div>
+        <div class="ao-it-meta">${money(i.price)} c/u${(p?.category || p?.cat) ? ' · ' + escapeHTML(p.category || p.cat) : ''}${p ? '' : ' · <span title="Ya no está en el catálogo">sin foto</span>'}</div>
+      </div>
+      <div class="ao-it-total">${money((Number(i.price) || 0) * qty)}</div>
+    </div>`;
+  }).join('');
+}
+
+function timelineHtml(o) {
+  const steps = [
+    ['🛒', 'Compra pagada', o.date ? fmtWhen(o.date * 1000) : '', !!o.date],
+    ['✉️', 'Correo de confirmación al cliente', o.emailCustomerSent ? 'Enviado' : '', !!o.emailCustomerSent],
+    ['📦', 'Enviado', o.shippedAt ? fmtWhen(o.shippedAt) + (o.trackingNumber ? ` · ${o.trackingCarrier || ''} ${o.trackingNumber}` : '') : '', !!(o.shippedAt || o.status === 'Shipped' || o.status === 'Completed')],
+    ['✉️', 'Correo con el tracking', o.shippedEmailAt ? fmtWhen(o.shippedEmailAt) : '', !!o.shippedEmailAt],
+    ['✔', 'Entregado', o.completedAt ? fmtWhen(o.completedAt) : '', !!(o.completedAt || o.status === 'Completed')],
+  ];
+  return `<ol class="ao-tl">${steps.map(([ico, label, when, done]) =>
+    `<li class="${done ? 'done' : ''}"><span class="ao-tl-dot">${done ? ico : ''}</span><div><b>${label}</b><small>${escapeHTML(done ? (when || 'Listo') : 'Pendiente')}</small></div></li>`).join('')}</ol>`;
+}
 
 const firstName = o => String(o.customer?.name || o.shipping?.name || '').trim().split(/\s+/)[0] || '';
 
@@ -89,6 +168,7 @@ export function orderDetailHtml(o) {
         <div class="ao-big">${escapeHTML(o.customer?.name || o.shipping?.name || 'Invitado')}</div>
         ${o.customer?.email ? `<div class="ao-line">${escapeHTML(o.customer.email)}</div>` : ''}
         ${o.customer?.phone ? `<div class="ao-line">${escapeHTML(o.customer.phone)}</div>` : ''}
+        ${customerHistory(o)}
         ${contactButtons(o)}
       </section>
 
@@ -104,19 +184,8 @@ export function orderDetailHtml(o) {
     </div>
 
     <section class="ao-card">
-      <h4>PRODUCTOS</h4>
-      <table class="ao-items">
-        <thead><tr><th>Producto</th><th>Talla</th><th>Cant.</th><th>Precio</th><th>Total</th></tr></thead>
-        <tbody>
-          ${items.map(i => `<tr>
-            <td>${escapeHTML(i.name || i.id)}</td>
-            <td><span class="ao-size">${escapeHTML(i.size || 'ONE SIZE')}</span></td>
-            <td>${Number(i.qty) || 1}</td>
-            <td>${money(i.price)}</td>
-            <td>${money((Number(i.price) || 0) * (Number(i.qty) || 1))}</td>
-          </tr>`).join('')}
-        </tbody>
-      </table>
+      <h4>PRODUCTOS · ${items.reduce((n, i) => n + (Number(i.qty) || 1), 0)} ${items.reduce((n, i) => n + (Number(i.qty) || 1), 0) === 1 ? 'PIEZA' : 'PIEZAS'} PARA EMPACAR</h4>
+      <div class="ao-items-list">${itemsHtml(items)}</div>
       <div class="ao-totals">
         <div><span>Subtotal</span><span>${money(subtotal)}</span></div>
         ${o.discount ? `<div class="disc"><span>Descuento (Holiday Sale)</span><span>−${money(o.discount)}</span></div>` : ''}
@@ -137,6 +206,7 @@ export function orderDetailHtml(o) {
         <div class="ao-line">${o.metaCapi === 'sent' ? '✓ Meta registró la venta' : 'Meta: sin registrar'}</div>
       </section>
     </div>
+    <section class="ao-card"><h4>HISTORIAL DEL PEDIDO</h4>${timelineHtml(o)}</section>
     ${o.shippingNotes ? `<section class="ao-card"><h4>NOTA AL CLIENTE</h4><div class="ao-line">${escapeHTML(o.shippingNotes)}</div></section>` : ''}
   </div>`;
 }
@@ -169,6 +239,8 @@ export function printInvoice(o) {
   table{width:100%;border-collapse:collapse;font-size:13px}
   th{text-align:left;background:#111;color:#fff;padding:10px;font-size:11px;letter-spacing:1px}
   td{padding:11px 10px;border-bottom:1px solid #e5e5e5}
+  .it{display:flex;align-items:center;gap:10px}
+  .it img{width:44px;height:44px;object-fit:cover;border-radius:4px;background:#f2f2f2;border:1px solid #e5e5e5}
   th.r,td.r{text-align:right}
   .tot{margin-left:auto;width:300px;margin-top:18px;font-size:13px}
   .tot div{display:flex;justify-content:space-between;padding:6px 0}
@@ -194,7 +266,7 @@ export function printInvoice(o) {
   </div>
   <table>
     <thead><tr><th>ITEM</th><th>SIZE</th><th class="r">QTY</th><th class="r">PRICE</th><th class="r">AMOUNT</th></tr></thead>
-    <tbody>${items.map(i => `<tr><td>${e(i.name || i.id)}</td><td>${e(i.size || 'ONE SIZE')}</td><td class="r">${Number(i.qty) || 1}</td><td class="r">${money(i.price)}</td><td class="r">${money((Number(i.price) || 0) * (Number(i.qty) || 1))}</td></tr>`).join('')}</tbody>
+    <tbody>${items.map(i => { const img = productFor(i)?.img; return `<tr><td><div class="it">${img ? `<img src="${e(absUrl(cldOptimize(img, { w: 120 })))}" alt="">` : ''}<span>${e(i.name || i.id)}</span></div></td><td>${e(i.size || 'ONE SIZE')}</td><td class="r">${Number(i.qty) || 1}</td><td class="r">${money(i.price)}</td><td class="r">${money((Number(i.price) || 0) * (Number(i.qty) || 1))}</td></tr>`; }).join('')}</tbody>
   </table>
   <div class="tot">
     <div><span>Subtotal</span><span>${money(subtotal)}</span></div>
@@ -250,7 +322,7 @@ export function orderCardHtml(o) {
         ${contactButtons(o, { compact: true })}
       </div>
       <div class="oc-items">${(o.items || []).map(i =>
-        `${Number(i.qty) || 1}× ${escapeHTML(i.name || i.id)} <small>· ${escapeHTML(i.size || 'ONE SIZE')}</small>`).join('<br>')}</div>
+        `<div class="oc-it">${thumb(productFor(i)?.img, 120, 'oc-th')}<span>${Number(i.qty) || 1}× ${escapeHTML(i.name || i.id)} <small>· ${escapeHTML(i.size || 'ONE SIZE')}</small></span></div>`).join('')}</div>
       <div class="oc-total"><b>${money(o.total)}</b><span>${/^Anuncios/.test(src) ? '📣 ' : ''}${escapeHTML(src)}</span></div>
     </div>
     ${o.trackingNumber ? `<div class="oc-track">📦 ${escapeHTML(o.trackingCarrier || '')} ${escapeHTML(o.trackingNumber)}</div>` : ''}

@@ -18,7 +18,7 @@ const BADGES        = ['', 'NEW DROP', 'LIMITED'];
 
 // ── UTILS ─────────────────────────────────────────
 import { escapeHTML, cldOptimize } from './utils.js';
-import { orderDetailHtml, orderCardHtml, printInvoice, addressText } from './admin-orders.js';
+import { orderDetailHtml, orderCardHtml, printInvoice, addressText, setOrderContext } from './admin-orders.js';
 import { salesSummaryHtml, bindDailyChart, downloadOrdersCsv, TO_SHIP } from './admin-sales.js';
 
 let currentSec  = 'dashboard';
@@ -332,6 +332,7 @@ function updateOrdersBadge(orders) {
 async function renderDashboard() {
   setContent('<div class="a-loading">Cargando ventas…</div>');
   const [products, events, orders] = await Promise.all([getProducts(), getEvents(), getAllOrders()]);
+  setOrderContext({ products, orders });
   updateOrdersBadge(orders);
 
   setContent(`
@@ -1144,7 +1145,9 @@ const ORDER_TABS = [
 
 async function renderOrders() {
   setContent('<div class="a-loading">Cargando pedidos…</div>');
-  allOrders = await getAllOrders();
+  const [orders, products] = await Promise.all([getAllOrders(), getProducts()]);
+  allOrders = orders;
+  setOrderContext({ products, orders });
   if (!ordersTab) ordersTab = allOrders.some(o => TO_SHIP.has(o.status)) ? 'toship' : 'all';
 
   setContent(`
