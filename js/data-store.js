@@ -19,7 +19,31 @@ const withTimeout = (promise, ms = 8000) => {
 
 // ── PRODUCTS ──────────────────────────────────────
 
+// Public pages read the catalog from /api/products (small cached JSON) so they
+// don't have to download the Firebase client first. The admin always reads
+// Firestore directly, so an edit shows up there right away.
+const IS_ADMIN = typeof location !== 'undefined' && location.pathname.startsWith('/admin');
+
+async function getProductsFromApi() {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 4000);
+  try {
+    const r = await fetch('/api/products', { signal: ctrl.signal });
+    if (!r.ok) return null;
+    const list = await r.json();
+    return Array.isArray(list) && list.length ? list : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function getProducts() {
+  if (!IS_ADMIN) {
+    const list = await getProductsFromApi();
+    if (list) return list;
+  }
   const fb = await getFirebase();
   if (!fb) return FALLBACK_PRODUCTS;
   try {
