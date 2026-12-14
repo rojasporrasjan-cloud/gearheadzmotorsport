@@ -3,6 +3,7 @@ import { escapeHTML, cldOptimize, WHATSAPP_NUMBER } from './utils.js';
 import { PLUS_SIZE_SURCHARGE, hasPlusSizes, isPlusSize, priceFor } from './pricing.js';
 import { track } from './pixel.js';
 import { PROMO } from './promo.js';
+import { xmasNotice } from './landing.js';
 
 // Price markup: during the holiday sale show the regular price struck through next to
 // the sale price (the same 10% Stripe takes off at checkout), otherwise the normal price.
@@ -449,6 +450,7 @@ function ensureModal() {
       <div class="pmodal-stock" id="pmodal-stock"></div>
       <button class="btn-red pmodal-add" id="pmodal-add">ADD TO BAG</button>
       <ul class="pmodal-trust" aria-label="Why shop with us">
+        ${xmasNotice() ? `<li class="pt-xmas"><span aria-hidden="true">🎁</span>${xmasNotice()}</li>` : ''}
         <li><span aria-hidden="true">🔒</span>Secure checkout by Stripe · Apple Pay · Google Pay · cards</li>
         <li><span aria-hidden="true">🚚</span>$9.99 flat shipping · tri-state orders usually arrive in 3–4 days</li>
         <li><span aria-hidden="true">🖨️</span>Printed to order by Chris &amp; Elsa in Manville, NJ</li>

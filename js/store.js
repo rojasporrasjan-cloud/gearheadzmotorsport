@@ -5,6 +5,7 @@ import { initCursor, initNav, initReveal, initNewsletter,
          initCardTilt, initSizeGuide, initFaq }                    from './utils.js';
 import { buildCard, bindCards, PRODUCTS }                             from './products.js';
 import { getProducts }                                              from './data-store.js';
+import { COLLECTIONS, landingParams, xmasNotice }                  from './landing.js';
 import { initSmoothScroll }                                         from './smooth-scroll.js';
 
 async function initStore() {
@@ -14,6 +15,8 @@ async function initStore() {
   let activeFilter = 'ALL';
   let activeSort   = 'default';
   let allProducts  = [];
+  const landing    = landingParams();
+  if (landing.collection) activeFilter = 'C:' + landing.collection;
 
   // ── SORT FUNCTION ──────────────────────────────
   function sortProducts(list, mode) {
@@ -68,10 +71,14 @@ async function initStore() {
       list = allProducts.filter(p => p.badge === 'SPECIAL OFFER' || p.oldPrice);
     } else if (activeFilter === 'NEW') {
       list = allProducts.filter(p => p.badge === 'NEW DROP');
+    } else if (activeFilter.startsWith('C:')) {
+      const ids = COLLECTIONS[activeFilter.slice(2)].ids;
+      list = ids.map(id => allProducts.find(p => p.id === id)).filter(p => p && !p.outOfStock);
     } else if (activeFilter !== 'ALL') {
       list = allProducts.filter(p => p.cat === activeFilter);
     }
-    list = sortProducts(list, activeSort);
+    // A collection keeps its own order unless the visitor picks a sort.
+    if (!(activeFilter.startsWith('C:') && activeSort === 'default')) list = sortProducts(list, activeSort);
     
     let html = list.map(buildCard).join('');
 
@@ -112,8 +119,20 @@ async function initStore() {
       ` + html;
     }
     
+    if (activeFilter.startsWith('C:')) {
+      const col = COLLECTIONS[activeFilter.slice(2)];
+      html = `<div class="col-head"><div><div class="col-title">${col.title}</div><p>${col.sub}</p></div><button type="button" class="col-all" id="col-all">VIEW ALL DESIGNS →</button></div>` + html;
+    }
+    const xmas = xmasNotice();
+    if (xmas) html = `<div class="xmas-strip">🎁 ${xmas}</div>` + html;
+
     grid.innerHTML = html;
     bindCards(grid, { cart, toast }, list);
+    document.getElementById('col-all')?.addEventListener('click', () => {
+      activeFilter = 'ALL';
+      document.querySelector('.f-btn[data-cat="ALL"]')?.classList.add('active');
+      render();
+    });
     initReveal();
   }
 
@@ -133,7 +152,9 @@ async function initStore() {
     render();
   });
 
+  if (landing.collection) document.querySelectorAll('.f-btn').forEach(b => b.classList.remove('active'));
   await render();
+  if (landing.product) grid.querySelector(`.p-card[data-id="${CSS.escape(landing.product)}"]`)?.click();
 }
 
 document.addEventListener('DOMContentLoaded', async () => {

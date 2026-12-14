@@ -4,6 +4,7 @@ import { priceFor, sizeSurcharge } from './pricing.js';
 import { PROMO, promoDiscount } from './promo.js';
 import { track, cartContents } from './pixel.js';
 import { getAttribution } from './attribution.js';
+import { xmasNotice } from './landing.js';
 
 // Flat shipping per order. Mirror of shipping_options in api/checkout.js (999 cents).
 const SHIPPING_FLAT = 9.99;
@@ -104,7 +105,8 @@ export const cart = {
       grandRow.innerHTML = '<span class="cart-total-lbl">TOTAL</span><span class="cart-total-val" id="cart-grand"></span>';
       shipRow.after(grandRow);
       shipRow.parentElement.querySelector('.btn-red')?.insertAdjacentHTML('afterend',
-        '<p class="cart-trust">🔒 Secure checkout by Stripe · Apple Pay · Google Pay · cards<br>🚚 Tri-state orders usually arrive in 3–4 days</p>');
+        '<p class="cart-trust">' + (xmasNotice() ? '<strong class="ct-xmas">🎁 ' + xmasNotice() + '</strong><br>' : '') +
+        '🔒 Secure checkout by Stripe · Apple Pay · Google Pay · cards<br>🚚 Tri-state orders usually arrive in 3–4 days</p>');
     }
     if (grandRow) {
       const sub = this.total();
