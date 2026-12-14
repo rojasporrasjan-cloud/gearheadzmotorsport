@@ -14,7 +14,9 @@ export const COLLECTIONS = {
 
 export function landingParams() {
   const q = new URLSearchParams(location.search);
-  const c = (q.get('c') || '').toLowerCase();
+  // Reel B can't get a new link until the Facebook page is approved, but Meta tags its clicks with
+  // utm_content={{ad.name}} ("Reel B | JDM tees hit different | ..."), so the name picks the collection.
+  const c = (q.get('c') || (/jdm/i.test(q.get('utm_content') || '') ? 'jdm' : '')).toLowerCase();
   return { collection: COLLECTIONS[c] ? c : null, product: q.get('p') };
 }
 
